@@ -1,66 +1,72 @@
 package com.iocl.safetysystem.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 
 @Entity
+@Table(name = "health_data")
 public class HealthData {
 
     @Id
-    private int id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    private int employeeId;
+    private double cpuUsage;
 
-    private int heartRate;
+    private double ramUsage;
+
+    private double diskUsage;
+
+    private double networkTraffic;
+
+    private double voltage;
 
     private double temperature;
-
-    private int oxygenLevel;
-
-    private String status;
-
-    private String safetyStatus;
 
     public HealthData() {
     }
 
-    public HealthData(int id,
-                      int employeeId,
-                      int heartRate,
-                      double temperature,
-                      int oxygenLevel,
-                      String status) {
-
-        this.id = id;
-        this.employeeId = employeeId;
-        this.heartRate = heartRate;
-        this.temperature = temperature;
-        this.oxygenLevel = oxygenLevel;
-        this.status = status;
-    }
-
-    public int getId() {
+    public Long getId() {
         return id;
     }
 
-    public void setId(int id) {
-        this.id = id;
+    public double getCpuUsage() {
+        return cpuUsage;
     }
 
-    public int getEmployeeId() {
-        return employeeId;
+    public void setCpuUsage(double cpuUsage) {
+        this.cpuUsage = cpuUsage;
     }
 
-    public void setEmployeeId(int employeeId) {
-        this.employeeId = employeeId;
+    public double getRamUsage() {
+        return ramUsage;
     }
 
-    public int getHeartRate() {
-        return heartRate;
+    public void setRamUsage(double ramUsage) {
+        this.ramUsage = ramUsage;
     }
 
-    public void setHeartRate(int heartRate) {
-        this.heartRate = heartRate;
+    public double getDiskUsage() {
+        return diskUsage;
+    }
+
+    public void setDiskUsage(double diskUsage) {
+        this.diskUsage = diskUsage;
+    }
+
+    public double getNetworkTraffic() {
+        return networkTraffic;
+    }
+
+    public void setNetworkTraffic(double networkTraffic) {
+        this.networkTraffic = networkTraffic;
+    }
+
+    public double getVoltage() {
+        return voltage;
+    }
+
+    public void setVoltage(double voltage) {
+        this.voltage = voltage;
     }
 
     public double getTemperature() {
@@ -69,29 +75,5 @@ public class HealthData {
 
     public void setTemperature(double temperature) {
         this.temperature = temperature;
-    }
-
-    public int getOxygenLevel() {
-        return oxygenLevel;
-    }
-
-    public void setOxygenLevel(int oxygenLevel) {
-        this.oxygenLevel = oxygenLevel;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public String getSafetyStatus() {
-    return safetyStatus;
-    }
-
-    public void setSafetyStatus(String safetyStatus) {
-    this.safetyStatus = safetyStatus;
     }
 }

@@ -1,66 +1,36 @@
 package com.iocl.safetysystem.controller;
 
-import com.iocl.safetysystem.repository.AlertRepository;
-import com.iocl.safetysystem.model.Alert;
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import com.iocl.safetysystem.model.HealthData;
+import com.iocl.safetysystem.service.HealthService;
 import org.springframework.web.bind.annotation.*;
 
-import com.iocl.safetysystem.model.HealthData;
-import com.iocl.safetysystem.repository.HealthRepository;
+import java.util.List;
 
 @RestController
-@RequestMapping("/health")
+@RequestMapping("/api/health")
+@CrossOrigin("*")
 public class HealthController {
 
-    @Autowired
-    private HealthRepository repository;
+    private final HealthService healthService;
 
-    @Autowired
-    private AlertRepository alertRepository; 
+    public HealthController(
+            HealthService healthService) {
 
-    @PostMapping
-public String addHealthData(
-        @RequestBody HealthData data) {
-            if (data.getHeartRate() > 120 ||
-    data.getTemperature() > 39 ||
-    data.getOxygenLevel() < 90) {
-
-    data.setSafetyStatus("CRITICAL");
-
-} else if (data.getHeartRate() > 100 ||
-           data.getTemperature() > 38 ||
-           data.getOxygenLevel() < 95) {
-
-    data.setSafetyStatus("WARNING");
-
-} else {
-
-    data.setSafetyStatus("SAFE");
-}
-
-    repository.save(data);
-
-    if (data.getHeartRate() > 120 ||
-        data.getTemperature() > 39 ||
-        data.getOxygenLevel() < 90) {
-
-        Alert alert = new Alert();
-
-        alert.setId(data.getId());
-
-        alert.setType("Worker Health Emergency");
-
-        alert.setLocation("Worker Zone");
-
-        alert.setSeverity("HIGH");
-
-        alertRepository.save(alert);
-
-        return "DANGER DETECTED - Emergency Alert Created";
+        this.healthService = healthService;
     }
 
-    return "Health Data Added";
-}
+    // GET all health data
+    @GetMapping
+    public List<HealthData> getAllHealthData() {
+
+        return healthService.getAllHealthData();
+    }
+
+    // SAVE health data
+    @PostMapping
+    public HealthData saveHealthData(
+            @RequestBody HealthData data) {
+
+        return healthService.saveHealthData(data);
+    }
 }

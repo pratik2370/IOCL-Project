@@ -1,48 +1,61 @@
 package com.iocl.safetysystem.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
+
+import java.time.LocalDateTime;
 
 @Entity
+@Table(name = "alerts")
 public class Alert {
 
     @Id
-    private int id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    private String type;
+    private String alertType;
 
     private String location;
 
     private String severity;
 
+    private String message;
+
+    private boolean resolved = false;
+
+    private LocalDateTime timestamp = LocalDateTime.now();
+
     public Alert() {
     }
 
-    public Alert(int id,
-                 String type,
+    public Alert(Long id,
+                 String alertType,
                  String location,
-                 String severity) {
+                 String severity,
+                 String message,
+                 boolean resolved) {
 
         this.id = id;
-        this.type = type;
+        this.alertType = alertType;
         this.location = location;
         this.severity = severity;
+        this.message = message;
+        this.resolved = resolved;
     }
 
-    public int getId() {
+    public Long getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(Long id) {
         this.id = id;
     }
 
-    public String getType() {
-        return type;
+    public String getAlertType() {
+        return alertType;
     }
 
-    public void setType(String type) {
-        this.type = type;
+    public void setAlertType(String alertType) {
+        this.alertType = alertType;
     }
 
     public String getLocation() {
@@ -59,5 +72,25 @@ public class Alert {
 
     public void setSeverity(String severity) {
         this.severity = severity;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
+    public boolean isResolved() {
+        return resolved;
+    }
+
+    public void setResolved(boolean resolved) {
+        this.resolved = resolved;
+    }
+
+    public LocalDateTime getTimestamp() {
+        return timestamp;
     }
 }

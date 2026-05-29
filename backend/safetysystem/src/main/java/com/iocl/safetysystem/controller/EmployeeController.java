@@ -1,52 +1,31 @@
 package com.iocl.safetysystem.controller;
 
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import com.iocl.safetysystem.model.Employee;
+import com.iocl.safetysystem.service.EmployeeService;
 import org.springframework.web.bind.annotation.*;
 
-import com.iocl.safetysystem.model.Employee;
-import com.iocl.safetysystem.repository.EmployeeRepository;
+import java.util.List;
 
 @RestController
-@RequestMapping("/employees")
+@RequestMapping("/api/employees")
+@CrossOrigin("*")
 public class EmployeeController {
 
-    @Autowired
-    private EmployeeRepository repository;
+    private final EmployeeService employeeService;
 
-    // Add Employee
-    @PostMapping
-    public String addEmployee(
-            @RequestBody Employee employee) {
-
-        repository.save(employee);
-
-        return "Employee Added Successfully";
+    public EmployeeController(EmployeeService employeeService) {
+        this.employeeService = employeeService;
     }
 
-    // Get All Employees
+    // GET all employees
     @GetMapping
     public List<Employee> getAllEmployees() {
-
-        return repository.findAll();
+        return employeeService.getAllEmployees();
     }
 
-    // Get Employee By ID
-    @GetMapping("/{id}")
-    public Employee getEmployee(
-            @PathVariable int id) {
-
-        return repository.findById(id).orElse(null);
-    }
-
-    // Delete Employee
-    @DeleteMapping("/{id}")
-    public String deleteEmployee(
-            @PathVariable int id) {
-
-        repository.deleteById(id);
-
-        return "Employee Deleted Successfully";
+    // POST employee
+    @PostMapping
+    public Employee addEmployee(@RequestBody Employee employee) {
+        return employeeService.saveEmployee(employee);
     }
 }

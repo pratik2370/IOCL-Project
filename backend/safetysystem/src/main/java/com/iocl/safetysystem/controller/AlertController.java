@@ -1,34 +1,65 @@
 package com.iocl.safetysystem.controller;
 
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import com.iocl.safetysystem.model.Alert;
+import com.iocl.safetysystem.service.AlertService;
 import org.springframework.web.bind.annotation.*;
 
-import com.iocl.safetysystem.model.Alert;
-import com.iocl.safetysystem.repository.AlertRepository;
+import java.util.List;
 
 @RestController
-@RequestMapping("/alerts")
+@RequestMapping("/api/alerts")
+@CrossOrigin("*")
 public class AlertController {
 
-    @Autowired
-    private AlertRepository repository;
+    private final AlertService alertService;
 
-    // Add Alert
-    @PostMapping
-    public String addAlert(
-            @RequestBody Alert alert) {
+    public AlertController(
+            AlertService alertService) {
 
-        repository.save(alert);
-
-        return "Emergency Alert Added";
+        this.alertService = alertService;
     }
 
-    // Get All Alerts
+    // GET all alerts
     @GetMapping
     public List<Alert> getAllAlerts() {
 
-        return repository.findAll();
+        return alertService.getAllAlerts();
+    }
+
+    // POST alert
+    @PostMapping
+    public Alert saveAlert(
+            @RequestBody Alert alert) {
+
+        return alertService.saveAlert(alert);
+    }
+
+    // GET critical alerts
+    @GetMapping("/critical")
+    public List<Alert> getCriticalAlerts() {
+
+        return alertService.getCriticalAlerts();
+    }
+
+    // GET unresolved alerts
+    @GetMapping("/unresolved")
+    public List<Alert> getUnresolvedAlerts() {
+
+        return alertService.getUnresolvedAlerts();
+    }
+
+    // GET latest alerts
+    @GetMapping("/latest")
+    public List<Alert> getLatestAlerts() {
+
+        return alertService.getLatestAlerts();
+    }
+
+    // RESOLVE alert
+    @PutMapping("/{id}/resolve")
+    public Alert resolveAlert(
+            @PathVariable Long id) {
+
+        return alertService.resolveAlert(id);
     }
 }
