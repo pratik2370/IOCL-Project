@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { getServerHealth, getPowerStatus } from "./Services/api";
+import Alerts from "./Pages/Alerts";
 
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
@@ -13,31 +15,53 @@ function App() {
     "Settings",
   ];
 
-  const serverData = [
-    { time: "10:00", cpu: 42, ram: 48, net: 35, disk: 55 },
-    { time: "10:05", cpu: 55, ram: 58, net: 46, disk: 60 },
-    { time: "10:10", cpu: 67, ram: 70, net: 55, disk: 66 },
-    { time: "10:15", cpu: 76, ram: 78, net: 63, disk: 70 },
-    { time: "10:20", cpu: 84, ram: 86, net: 72, disk: 76 },
-    { time: "10:25", cpu: 91, ram: 89, net: 80, disk: 81 },
-  ];
+  const [serverData, setServerData] = useState([]);
 
-  const voltageData = [
-    { time: "10:00", voltage: 229, current: 4.2, upsLoad: 45 },
-    { time: "10:05", voltage: 232, current: 4.8, upsLoad: 52 },
-    { time: "10:10", voltage: 238, current: 5.2, upsLoad: 61 },
-    { time: "10:15", voltage: 242, current: 5.9, upsLoad: 72 },
-    { time: "10:20", voltage: 247, current: 6.4, upsLoad: 81 },
-    { time: "10:25", voltage: 252, current: 7.1, upsLoad: 89 },
-  ];
+  const [voltageData, setVoltageData] = useState([]);
 
   const alerts = [
-    { type: "Critical", message: "Voltage crossed 250V safe threshold", time: "10:25 AM" },
+    {
+      type: "Critical",
+      message: "Voltage crossed 250V safe threshold",
+      time: "10:25 AM",
+    },
     { type: "Warning", message: "RAM usage crossed 85%", time: "10:20 AM" },
-    { type: "Warning", message: "CPU load rising continuously", time: "10:18 AM" },
-    { type: "Info", message: "System running in offline local mode", time: "10:10 AM" },
+    {
+      type: "Warning",
+      message: "CPU load rising continuously",
+      time: "10:18 AM",
+    },
+    {
+      type: "Info",
+      message: "System running in offline local mode",
+      time: "10:10 AM",
+    },
   ];
 
+  useEffect(() => {
+    console.log("USE EFFECT RUNNING");
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    console.log("LOAD DATA CALLED");
+
+    try {
+      const serverResponse = await getServerHealth();
+
+      console.log("SERVER RESPONSE:", serverResponse);
+
+      setServerData(serverResponse.data);
+
+      const powerResponse = await getPowerStatus();
+
+      console.log("POWER RESPONSE:", powerResponse);
+
+      setVoltageData(powerResponse.data);
+    } catch (error) {
+      console.error("API ERROR:", error);
+    }
+  };
   return (
     <div className="min-h-screen bg-slate-950 text-white flex">
       <aside className="hidden lg:flex w-72 bg-slate-900 border-r border-slate-800 p-5 flex-col">
@@ -70,7 +94,9 @@ function App() {
 
         <div className="mt-auto bg-slate-800 rounded-2xl p-4 border border-slate-700">
           <p className="text-sm text-slate-400">System Mode</p>
-          <h3 className="text-lg font-semibold text-green-400">Offline Local</h3>
+          <h3 className="text-lg font-semibold text-green-400">
+            Offline Local
+          </h3>
           <p className="text-xs text-slate-500 mt-1">
             Running inside secure refinery LAN
           </p>
@@ -88,13 +114,17 @@ function App() {
           />
         )}
 
-        {activePage === "Server Health" && <ServerHealthPage serverData={serverData} />}
+        {activePage === "Server Health" && (
+          <ServerHealthPage serverData={serverData} />
+        )}
 
-        {activePage === "Power Monitor" && <PowerMonitorPage voltageData={voltageData} />}
+        {activePage === "Power Monitor" && (
+          <PowerMonitorPage voltageData={voltageData} />
+        )}
 
         {activePage === "ML Prediction" && <MLPredictionPage />}
 
-        {activePage === "Alerts" && <AlertsPage alerts={alerts} />}
+        {activePage === "Alerts" && <Alerts />}
 
         {activePage === "Reports" && <ReportsPage />}
 
@@ -126,8 +156,21 @@ function Navbar() {
 }
 
 function DashboardPage({ serverData, voltageData, alerts }) {
-  const latestServer = serverData[serverData.length - 1];
-  const latestVoltage = voltageData[voltageData.length - 1];
+  console.log("Dashboard serverData:", serverData);
+  console.log("Dashboard voltageData:", voltageData);
+
+  const latestServer =
+    serverData && serverData.length > 0
+      ? serverData[serverData.length - 1]
+      : { cpu: 0, ram: 0, net: 0, disk: 0 };
+  const latestVoltage =
+    voltageData && voltageData.length > 0
+      ? voltageData[voltageData.length - 1]
+      : {
+          voltage: 0,
+          current: 0,
+          upsLoad: 0,
+        };
 
   return (
     <>
@@ -141,10 +184,30 @@ function DashboardPage({ serverData, voltageData, alerts }) {
       </section>
 
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mt-6">
-        <StatCard title="CPU Usage" value={`${latestServer.cpu}%`} status="Warning" color="yellow" />
-        <StatCard title="RAM Usage" value={`${latestServer.ram}%`} status="Warning" color="yellow" />
-        <StatCard title="Network Load" value={`${latestServer.net}%`} status="Normal" color="green" />
-        <StatCard title="Voltage Level" value={`${latestVoltage.voltage}V`} status="Critical" color="red" />
+        <StatCard
+          title="CPU Usage"
+          value={`${latestServer.cpu}%`}
+          status="Warning"
+          color="yellow"
+        />
+        <StatCard
+          title="RAM Usage"
+          value={`${latestServer.ram}%`}
+          status="Warning"
+          color="yellow"
+        />
+        <StatCard
+          title="Network Load"
+          value={`${latestServer.net}%`}
+          status="Normal"
+          color="green"
+        />
+        <StatCard
+          title="Voltage Level"
+          value={`${latestVoltage.voltage}V`}
+          status="Critical"
+          color="red"
+        />
       </section>
 
       <section className="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-6">
@@ -161,12 +224,19 @@ function DashboardPage({ serverData, voltageData, alerts }) {
 
           <div className="space-y-5">
             {serverData.map((item) => (
-              <div key={item.time} className="grid grid-cols-12 gap-3 items-center">
+              <div
+                key={item.time}
+                className="grid grid-cols-12 gap-3 items-center"
+              >
                 <p className="col-span-2 text-sm text-slate-400">{item.time}</p>
 
                 <div className="col-span-10 space-y-2">
                   <Progress label="CPU" value={item.cpu} color="bg-cyan-400" />
-                  <Progress label="RAM" value={item.ram} color="bg-yellow-400" />
+                  <Progress
+                    label="RAM"
+                    value={item.ram}
+                    color="bg-yellow-400"
+                  />
                   <Progress label="NET" value={item.net} color="bg-green-400" />
                 </div>
               </div>
@@ -186,7 +256,10 @@ function DashboardPage({ serverData, voltageData, alerts }) {
       <section className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-6">
         <InfoBox title="ML Model" value="Isolation Forest + Rule Engine" />
         <InfoBox title="Deployment" value="Local Edge Server" />
-        <InfoBox title="Data Source" value="Simulated Telemetry + Local Metrics" />
+        <InfoBox
+          title="Data Source"
+          value="Simulated Telemetry + Local Metrics"
+        />
       </section>
     </>
   );
@@ -197,7 +270,8 @@ function ServerHealthPage({ serverData }) {
     <section className="mt-6">
       <h1 className="text-3xl font-bold">Server Health</h1>
       <p className="text-slate-400 mt-2">
-        This page will receive CPU, RAM, disk, and network metrics from backend API.
+        This page will receive CPU, RAM, disk, and network metrics from backend
+        API.
       </p>
 
       <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 mt-6">
@@ -229,7 +303,8 @@ function PowerMonitorPage({ voltageData }) {
     <section className="mt-6">
       <h1 className="text-3xl font-bold">Power Monitor</h1>
       <p className="text-slate-400 mt-2">
-        This page will receive voltage, current, and UPS readings from backend API.
+        This page will receive voltage, current, and UPS readings from backend
+        API.
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
@@ -250,7 +325,9 @@ function PowerMonitorPage({ voltageData }) {
             >
               {item.voltage}V
             </h2>
-            <p className="text-sm text-slate-400 mt-2">Current: {item.current}A</p>
+            <p className="text-sm text-slate-400 mt-2">
+              Current: {item.current}A
+            </p>
             <p className="text-sm text-slate-400">UPS Load: {item.upsLoad}%</p>
           </div>
         ))}
@@ -273,7 +350,8 @@ function MLPredictionPage() {
     <section className="mt-6">
       <h1 className="text-3xl font-bold">ML Prediction</h1>
       <p className="text-slate-400 mt-2">
-        This page will display prediction results received from the backend ML model.
+        This page will display prediction results received from the backend ML
+        model.
       </p>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 mt-6">
@@ -294,7 +372,8 @@ function MLPredictionPage() {
         <h2 className="text-xl font-semibold">Model Output Explanation</h2>
 
         <p className="text-slate-400 mt-4">
-          Model Used: <span className="text-cyan-400">Isolation Forest + Rule Engine</span>
+          Model Used:{" "}
+          <span className="text-cyan-400">Isolation Forest + Rule Engine</span>
         </p>
 
         <h3 className="text-lg font-semibold mt-5">Reasons</h3>
@@ -306,7 +385,8 @@ function MLPredictionPage() {
 
         <h3 className="text-lg font-semibold mt-5">Recommended Action</h3>
         <p className="text-slate-400 mt-2">
-          Reduce non-critical service load and verify UPS input voltage immediately.
+          Reduce non-critical service load and verify UPS input voltage
+          immediately.
         </p>
       </div>
 
@@ -320,7 +400,8 @@ function AlertsPage({ alerts }) {
     <section className="mt-6">
       <h1 className="text-3xl font-bold">Alerts</h1>
       <p className="text-slate-400 mt-2">
-        This page will display warning, critical, and information alerts from backend.
+        This page will display warning, critical, and information alerts from
+        backend.
       </p>
 
       <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 mt-6">
@@ -537,8 +618,8 @@ function AlertItem({ alert }) {
             alert.type === "Critical"
               ? "bg-red-500/10 text-red-400 border-red-500/30"
               : alert.type === "Warning"
-              ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
-              : "bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
+                ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
+                : "bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
           }`}
         >
           {alert.type}
@@ -568,7 +649,9 @@ function StatCard({ title, value, status, color }) {
           ●
         </div>
 
-        <span className={`text-xs px-3 py-1 rounded-full border ${styles[color]}`}>
+        <span
+          className={`text-xs px-3 py-1 rounded-full border ${styles[color]}`}
+        >
           {status}
         </span>
       </div>
@@ -626,7 +709,8 @@ function ApiNote({ endpoint }) {
   return (
     <div className="bg-cyan-500/10 border border-cyan-500/30 rounded-2xl p-4 mt-6">
       <p className="text-sm text-cyan-400">
-        Backend API Integration Point: <span className="font-semibold">{endpoint}</span>
+        Backend API Integration Point:{" "}
+        <span className="font-semibold">{endpoint}</span>
       </p>
     </div>
   );

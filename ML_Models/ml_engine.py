@@ -15,11 +15,12 @@ def home():
     return {"message": "API Running"}
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-m1 = os.path.join(BASE_DIR, "ML_Models", "Model 1")
-m2 = os.path.join(BASE_DIR, "ML_Models", "Model 2")
-m3 = os.path.join(BASE_DIR, "ML_Models", "Model 3")
+m1 = os.path.join(BASE_DIR, "Model 1")
+m2 = os.path.join(BASE_DIR, "Model 2")
+m3 = os.path.join(BASE_DIR, "Model 3")
 
 m1_features = joblib.load(os.path.join(m1, 'M1_feature_columns.pkl')) 
+print("M1 Features:", m1_features)
 m1_scaler = joblib.load(os.path.join(m1, 'M1_standard_scaler.pkl'))
 m1_iso = joblib.load(os.path.join(m1, 'M1_iso_model.pkl'))
 m1_score_scaler = joblib.load(os.path.join(m1, 'M1_score_scaler.pkl'))
@@ -37,11 +38,23 @@ m3_iso = joblib.load(os.path.join(m3, 'M3_iso_model.pkl'))
 m3_score_scaler = joblib.load(os.path.join(m3, 'M3_score_scaler.pkl'))
 m3_xgb = joblib.load(os.path.join(m3, 'M3_xgboost_model.pkl'))
 
+
+
 class ServerRiskRequest(BaseModel):
-  CPU_Usage: float
-  Memory_Usage: float
-  Disk_IO: float
-  Network_IO: float
+    CPU_Usage: float
+    Memory_Usage: float
+    Disk_IO: float
+    Network_IO: float
+
+    CPU_Memory: float
+    CPU_Disk: float
+    System_Load: float
+
+    Workload_Type_Backup: int
+    Workload_Type_Crypto_Mining: int
+    Workload_Type_Database_Query: int
+    Workload_Type_Video_Streaming: int
+    Workload_Type_Web_Service: int
 
 class ForecastRequest(BaseModel):
   cpu_history: list[float]
@@ -67,12 +80,16 @@ class GridRequest(BaseModel):
 def predict_server_risk(data: ServerRiskRequest):
 
     df = pd.DataFrame([data.dict()])
+
+    for feature in m1_features:
+        if feature not in df.columns:
+            df[feature] = 0
+
     df = df[m1_features]
+
     scaled = m1_scaler.transform(df)
 
-    anomaly_score = m1_iso.decision_function(
-        scaled
-    )
+    anomaly_score = m1_iso.decision_function(scaled)
 
     anomaly_score_scaled = (
         m1_score_scaler.transform(
@@ -80,27 +97,15 @@ def predict_server_risk(data: ServerRiskRequest):
         )
     )
 
-    df["anomaly_score"] = (
-        anomaly_score_scaled
-    )
+    df["anomaly_score"] = anomaly_score_scaled
 
-    prediction = int(
-        m1_xgb.predict(df)[0]
-    )
+    prediction = int(m1_xgb.predict(df)[0])
 
     return {
-
         "prediction": prediction,
-
-        "status":
-        "Anomaly"
-        if prediction == 1
-        else "Normal",
-
-        "anomaly_score":
-        float(anomaly_score_scaled[0][0])
-
-    }
+        "status": "Anomaly" if prediction == 1 else "Normal",
+        "anomaly_score": float(anomaly_score_scaled[0][0])
+    } 
 
 @ml.post("/predict/load-forecast")
 def predict_load(data: ForecastRequest):
