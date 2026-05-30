@@ -1,3 +1,4 @@
+import LiveServers from "./Pages/LiveServers";
 import { useState, useEffect } from "react";
 import { getServerHealth, getPowerStatus } from "./Services/api";
 import Alerts from "./Pages/Alerts";
@@ -7,6 +8,7 @@ function App() {
 
   const menuItems = [
     "Dashboard",
+    "Live Servers",
     "Server Health",
     "Power Monitor",
     "ML Prediction",
@@ -62,6 +64,7 @@ function App() {
       console.error("API ERROR:", error);
     }
   };
+
   return (
     <div className="min-h-screen bg-slate-950 text-white flex">
       <aside className="hidden lg:flex w-72 bg-slate-900 border-r border-slate-800 p-5 flex-col">
@@ -114,6 +117,8 @@ function App() {
           />
         )}
 
+        {activePage === "Live Servers" && <LiveServers />}
+
         {activePage === "Server Health" && (
           <ServerHealthPage serverData={serverData} />
         )}
@@ -163,6 +168,7 @@ function DashboardPage({ serverData, voltageData, alerts }) {
     serverData && serverData.length > 0
       ? serverData[serverData.length - 1]
       : { cpu: 0, ram: 0, net: 0, disk: 0 };
+
   const latestVoltage =
     voltageData && voltageData.length > 0
       ? voltageData[voltageData.length - 1]
@@ -395,28 +401,6 @@ function MLPredictionPage() {
   );
 }
 
-function AlertsPage({ alerts }) {
-  return (
-    <section className="mt-6">
-      <h1 className="text-3xl font-bold">Alerts</h1>
-      <p className="text-slate-400 mt-2">
-        This page will display warning, critical, and information alerts from
-        backend.
-      </p>
-
-      <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 mt-6">
-        <div className="space-y-4">
-          {alerts.map((alert, index) => (
-            <AlertItem key={index} alert={alert} />
-          ))}
-        </div>
-      </div>
-
-      <ApiNote endpoint="GET /api/alerts" />
-    </section>
-  );
-}
-
 function ReportsPage() {
   const reports = [
     "Daily Server Health Report",
@@ -618,8 +602,8 @@ function AlertItem({ alert }) {
             alert.type === "Critical"
               ? "bg-red-500/10 text-red-400 border-red-500/30"
               : alert.type === "Warning"
-                ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
-                : "bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
+              ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
+              : "bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
           }`}
         >
           {alert.type}
