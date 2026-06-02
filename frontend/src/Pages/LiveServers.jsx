@@ -181,7 +181,7 @@ function ServerHealthCard({ server }) {
 
   return (
     <div
-      className={`rounded-2xl p-5 border shadow-lg transition ${
+      className={`rounded-2xl p-3 min-h-35 border shadow-lg transition ${
         isRisky
           ? "bg-red-500/10 border-red-500/40"
           : "bg-slate-900 border-slate-800"
@@ -209,10 +209,10 @@ function ServerHealthCard({ server }) {
                 server.riskLevel === "Critical"
                   ? "bg-red-500/10 text-red-400 border-red-500/30"
                   : server.riskLevel === "High"
-                  ? "bg-red-500/10 text-red-400 border-red-500/30"
-                  : server.riskLevel === "Medium"
-                  ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
-                  : "bg-green-500/10 text-green-400 border-green-500/30"
+                    ? "bg-red-500/10 text-red-400 border-red-500/30"
+                    : server.riskLevel === "Medium"
+                      ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
+                      : "bg-green-500/10 text-green-400 border-green-500/30"
               }`}
             >
               {server.riskLevel}
@@ -345,7 +345,7 @@ function MiniMetric({ label, value, status, danger }) {
 
 function InfoBox({ title, value }) {
   return (
-    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800">
+    <div className="bg-slate-900 rounded-2xl p-3 min-h-35 border border-slate-800">
       <p className="text-sm text-slate-400">{title}</p>
       <h3 className="text-lg font-semibold mt-2 text-cyan-400">{value}</h3>
     </div>

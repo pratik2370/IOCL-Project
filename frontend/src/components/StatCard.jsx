@@ -7,7 +7,7 @@ function StatCard({ title, value, status, color }) {
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 min-h-35 shadow-lg">
       <div className="flex justify-between items-center">
         <div
           className={`w-12 h-12 rounded-xl flex items-center justify-center border ${styles[color]}`}
@@ -15,7 +15,9 @@ function StatCard({ title, value, status, color }) {
           ●
         </div>
 
-        <span className={`text-xs px-3 py-1 rounded-full border ${styles[color]}`}>
+        <span
+          className={`text-xs px-3 py-1 rounded-full border ${styles[color]}`}
+        >
           {status}
         </span>
       </div>

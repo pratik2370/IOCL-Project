@@ -9,7 +9,7 @@ const api = axios.create({
 
 export const getServerHealth = async () => {
   const response = await api.get("/server-health");
-  return response.data;
+  return response.data.data;
 };
 
 export const getPowerStatus = async () => {

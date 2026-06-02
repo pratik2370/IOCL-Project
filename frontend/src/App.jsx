@@ -1,25 +1,41 @@
+import PerformanceChart from "./components/PerformanceChart";
 import LiveServers from "./Pages/LiveServers";
 import { useState, useEffect } from "react";
 import { getServerHealth, getPowerStatus } from "./Services/api";
 import Alerts from "./Pages/Alerts";
+import GaugeCard from "./components/GaugeCard.jsx";
+import HardDiskHealthCard from "./components/HardDiskHealthCard";
+import NetworkInfoCard from "./components/NetworkInfoCard";
+import AlertHistoryTable from "./components/AlertHistoryTable";
+import ServerDetailsModal from "./components/ServerDetailsModal";
 
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [selectedServer, setSelectedServer] = useState("All");
+  const [notification, setNotification] = useState(null);
+  const [selectedServerDetails, setSelectedServerDetails] = useState(null);
+  const [lastUpdated, setLastUpdated] = useState("");
 
   const menuItems = [
     "Dashboard",
     "Live Servers",
-    "Server Health",
-    "Power Monitor",
     "ML Prediction",
     "Alerts",
     "Reports",
     "Settings",
   ];
 
-  const [serverData, setServerData] = useState([]);
+  const menuIcons = {
+    Dashboard: "📊",
+    "Live Servers": "🖥️",
+    "ML Prediction": "🤖",
+    Alerts: "🚨",
+    Reports: "📄",
+    Settings: "⚙️",
+  };
 
-  const [voltageData, setVoltageData] = useState([]);
+  const [serverData, setServerData] = useState([]);
 
   const alerts = [
     {
@@ -42,7 +58,14 @@ function App() {
 
   useEffect(() => {
     console.log("USE EFFECT RUNNING");
+
     loadData();
+
+    const interval = setInterval(() => {
+      loadData();
+    }, 5000);
+
+    return () => clearInterval(interval);
   }, []);
 
   const loadData = async () => {
@@ -53,210 +76,304 @@ function App() {
 
       console.log("SERVER RESPONSE:", serverResponse);
 
-      setServerData(serverResponse.data);
+      setServerData(serverResponse);
 
-      const powerResponse = await getPowerStatus();
+      setLastUpdated(new Date().toLocaleTimeString());
 
-      console.log("POWER RESPONSE:", powerResponse);
+      const criticalServer = serverResponse.find(
+        (server) => server.cpu > 90 || server.ram > 85,
+      );
 
-      setVoltageData(powerResponse.data);
+      if (criticalServer) {
+        setNotification({
+          title: "Critical Alert",
+          message: `${criticalServer.id} overloaded`,
+        });
+
+        setTimeout(() => {
+          setNotification(null);
+        }, 5000);
+      }
     } catch (error) {
       console.error("API ERROR:", error);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex">
-      <aside className="hidden lg:flex w-72 bg-slate-900 border-r border-slate-800 p-5 flex-col">
-        <div className="flex items-center gap-3 mb-10">
-          <div className="w-12 h-12 bg-cyan-400 rounded-2xl flex items-center justify-center text-slate-950 text-2xl font-bold">
-            R
+    <>
+      {notification && (
+        <div className="fixed top-5 right-5 z-50 bg-red-500 text-white p-4 rounded-xl shadow-xl animate-bounce">
+          <h3 className="font-bold">{notification.title}</h3>
+          <p>{notification.message}</p>
+        </div>
+      )}
+      <div className="min-h-screen bg-slate-950 text-white flex">
+        <aside
+          className={`hidden lg:flex
+  ${sidebarOpen ? "w-\[280px\]" : "w-24"}
+  bg-slate-900 border-r border-slate-800 p-5 flex-col
+  transition-all duration-300`}
+        >
+          <button
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="mb-5 text-white text-2xl"
+          >
+            ☰
+          </button>
+          <div className="flex items-center gap-3 mb-10">
+            <div className="w-12 h-12 bg-cyan-400 rounded-2xl flex items-center justify-center text-slate-950 text-2xl font-bold">
+              R
+            </div>
+
+            {sidebarOpen && (
+              <div>
+                <h2 className="text-xl font-bold">RefineryShield</h2>
+                <p className="text-xs text-slate-400">AI Safety Monitor</p>
+              </div>
+            )}
           </div>
 
-          <div>
-            <h2 className="text-xl font-bold">RefineryShield</h2>
-            <p className="text-xs text-slate-400">AI Safety Monitor</p>
+          <nav className="space-y-3">
+            {menuItems.map((item) => (
+              <button
+                key={item}
+                onClick={() => setActivePage(item)}
+                className={`w-full flex items-center gap-3
+px-4 py-3 rounded-xl transition-all duration-300 ${
+                  activePage === item
+                    ? "bg-cyan-400 text-slate-950 font-semibold"
+                    : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                }`}
+              >
+                <>
+                  <span className="text-xl">{menuIcons[item]}</span>
+
+                  {sidebarOpen && <span>{item}</span>}
+                </>
+              </button>
+            ))}
+          </nav>
+
+          <div className="mt-auto bg-slate-800 rounded-2xl p-4 border border-slate-700">
+            <p className="text-sm text-slate-400">System Mode</p>
+            <h3 className="text-lg font-semibold text-green-400">
+              Offline Local
+            </h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Running inside secure refinery LAN
+            </p>
           </div>
-        </div>
+        </aside>
 
-        <nav className="space-y-3">
-          {menuItems.map((item) => (
-            <button
-              key={item}
-              onClick={() => setActivePage(item)}
-              className={`w-full text-left px-4 py-3 rounded-xl transition ${
-                activePage === item
-                  ? "bg-cyan-400 text-slate-950 font-semibold"
-                  : "text-slate-400 hover:bg-slate-800 hover:text-white"
-              }`}
-            >
-              {item}
-            </button>
-          ))}
-        </nav>
+        <main className="flex-1 p-6 overflow-y-auto">
+          {activePage === "Dashboard" && (
+            <DashboardPage
+              serverData={serverData}
+              alerts={alerts}
+              selectedServer={selectedServer}
+              setSelectedServer={setSelectedServer}
+              lastUpdated={lastUpdated}
+            />
+          )}
 
-        <div className="mt-auto bg-slate-800 rounded-2xl p-4 border border-slate-700">
-          <p className="text-sm text-slate-400">System Mode</p>
-          <h3 className="text-lg font-semibold text-green-400">
-            Offline Local
-          </h3>
-          <p className="text-xs text-slate-500 mt-1">
-            Running inside secure refinery LAN
-          </p>
-        </div>
-      </aside>
+          {activePage === "Live Servers" && <LiveServers />}
 
-      <main className="flex-1 p-6 overflow-y-auto">
-        <Navbar />
+          {activePage === "ML Prediction" && <MLPredictionPage />}
 
-        {activePage === "Dashboard" && (
-          <DashboardPage
-            serverData={serverData}
-            voltageData={voltageData}
-            alerts={alerts}
-          />
-        )}
+          {activePage === "Alerts" && <Alerts />}
 
-        {activePage === "Live Servers" && <LiveServers />}
+          {activePage === "Reports" && <ReportsPage />}
 
-        {activePage === "Server Health" && (
-          <ServerHealthPage serverData={serverData} />
-        )}
-
-        {activePage === "Power Monitor" && (
-          <PowerMonitorPage voltageData={voltageData} />
-        )}
-
-        {activePage === "ML Prediction" && <MLPredictionPage />}
-
-        {activePage === "Alerts" && <Alerts />}
-
-        {activePage === "Reports" && <ReportsPage />}
-
-        {activePage === "Settings" && <SettingsPage />}
-      </main>
-    </div>
+          {activePage === "Settings" && <SettingsPage />}
+        </main>
+      </div>
+    </>
   );
 }
 
-function Navbar() {
-  return (
-    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl px-5 py-4">
-      <div>
-        <p className="text-sm text-slate-400">Control Room Monitoring</p>
-        <h2 className="font-semibold">Guwahati Refinery Prototype</h2>
-      </div>
-
-      <div className="flex items-center gap-3">
-        <span className="bg-green-500/10 text-green-400 px-4 py-2 rounded-xl text-sm font-medium">
-          Offline Mode
-        </span>
-
-        <span className="bg-red-500/10 text-red-400 px-4 py-2 rounded-xl text-sm font-medium">
-          3 Active Alerts
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function DashboardPage({ serverData, voltageData, alerts }) {
+function DashboardPage({
+  serverData,
+  alerts,
+  selectedServer,
+  setSelectedServer,
+  lastUpdated,
+}) {
   console.log("Dashboard serverData:", serverData);
-  console.log("Dashboard voltageData:", voltageData);
 
   const latestServer =
     serverData && serverData.length > 0
       ? serverData[serverData.length - 1]
       : { cpu: 0, ram: 0, net: 0, disk: 0 };
 
-  const latestVoltage =
-    voltageData && voltageData.length > 0
-      ? voltageData[voltageData.length - 1]
-      : {
-          voltage: 0,
-          current: 0,
-          upsLoad: 0,
-        };
+  const servers = [
+    {
+      id: "SERVER-03",
+      ip: "192.168.1.103",
+      cpu: 92,
+      ram: 88,
+      disk: 78,
+      status: "Critical",
+    },
+    {
+      id: "SERVER-02",
+      ip: "192.168.1.102",
+      cpu: 75,
+      ram: 70,
+      disk: 95,
+      status: "Warning",
+    },
+    {
+      id: "SERVER-01",
+      ip: "192.168.1.101",
+      cpu: 45,
+      ram: 52,
+      disk: 98,
+      status: "Healthy",
+    },
+    {
+      id: "SERVER-04",
+      ip: "192.168.1.104",
+      cpu: 38,
+      ram: 40,
+      disk: 97,
+      status: "Healthy",
+    },
+  ];
+
+  const faultyServers = servers.filter(
+    (server) => server.status === "Critical" || server.status === "Warning",
+  );
 
   return (
     <>
       <section className="mt-6">
-        <h1 className="text-3xl md:text-4xl font-bold">
-          RefineryShield AI Dashboard
-        </h1>
-        <p className="text-slate-400 mt-2">
-          Offline AI-based server overload and voltage surge prediction system
-        </p>
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-3xl md:text-4xl font-bold">
+              RefineryShield AI Dashboard
+            </h1>
+            <p className="text-sm text-slate-400">
+              Last Updated: {lastUpdated}
+            </p>
+
+            <p className="text-slate-400 mt-2">
+              Offline AI-based server overload and voltage surge prediction
+              system
+            </p>
+          </div>
+
+          <div className="flex gap-3">
+            <div className="bg-red-500/10 text-red-400 px-4 py-2 rounded-xl font-semibold">
+              3 Active Alerts
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mt-6">
-        <StatCard
-          title="CPU Usage"
-          value={`${latestServer.cpu}%`}
-          status="Warning"
-          color="yellow"
-        />
-        <StatCard
-          title="RAM Usage"
-          value={`${latestServer.ram}%`}
-          status="Warning"
-          color="yellow"
-        />
-        <StatCard
+        <GaugeCard title="CPU Usage" value={latestServer.cpu} color="#facc15" />
+
+        <GaugeCard title="RAM Usage" value={latestServer.ram} color="#facc15" />
+
+        <GaugeCard
           title="Network Load"
-          value={`${latestServer.net}%`}
-          status="Normal"
-          color="green"
+          value={latestServer.net}
+          color="#22c55e"
         />
-        <StatCard
-          title="Voltage Level"
-          value={`${latestVoltage.voltage}V`}
-          status="Critical"
-          color="red"
-        />
+
+        <HardDiskHealthCard />
       </section>
+      <section className="mt-6">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-2xl font-bold">Live Server Status</h2>
 
-      <section className="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-6">
-        <div className="xl:col-span-2 bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h2 className="text-xl font-semibold">Server Load Trend</h2>
-              <p className="text-sm text-slate-400">
-                CPU, RAM and network traffic monitoring
-              </p>
-            </div>
-            <span className="text-cyan-400 text-sm">Live Telemetry</span>
-          </div>
+          <select
+            value={selectedServer}
+            onChange={(e) => setSelectedServer(e.target.value)}
+            className="bg-slate-800 border border-slate-700 rounded-xl px-4 py-2"
+          >
+            <option value="All">All Servers</option>
+            <option value="SERVER-01">SERVER-01</option>
+            <option value="SERVER-02">SERVER-02</option>
+            <option value="SERVER-03">SERVER-03</option>
+            <option value="SERVER-04">SERVER-04</option>
+          </select>
+        </div>
 
-          <div className="space-y-5">
-            {serverData.map((item) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+          {servers
+            .sort((a, b) => {
+              const priority = {
+                Critical: 1,
+                Warning: 2,
+                Healthy: 3,
+              };
+
+              return priority[a.status] - priority[b.status];
+            })
+            .map((server) => (
               <div
-                key={item.time}
-                className="grid grid-cols-12 gap-3 items-center"
+                key={server.id}
+                onClick={() => setSelectedServerDetails(server)}
+                className={`relative
+h-64
+p-5
+border
+rounded-b-2xl
+rounded-t-[50px]
+shadow-lg
+${
+  server.status === "Critical"
+    ? "bg-red-500/10 border-red-500 shadow-red-500/20"
+    : server.status === "Warning"
+      ? "bg-yellow-500/10 border-yellow-500 shadow-yellow-500/20"
+      : "bg-slate-900 border-green-500 shadow-green-500/20"
+}`}
               >
-                <p className="col-span-2 text-sm text-slate-400">{item.time}</p>
+                <h3 className="font-bold text-xl">{server.id}</h3>
 
-                <div className="col-span-10 space-y-2">
-                  <Progress label="CPU" value={item.cpu} color="bg-cyan-400" />
-                  <Progress
-                    label="RAM"
-                    value={item.ram}
-                    color="bg-yellow-400"
-                  />
-                  <Progress label="NET" value={item.net} color="bg-green-400" />
+                <p className="text-cyan-400 text-sm mb-2">IP: {server.ip}</p>
+
+                <p
+                  className={
+                    server.status === "Critical"
+                      ? "text-red-400"
+                      : server.status === "Warning"
+                        ? "text-yellow-400"
+                        : "text-green-400"
+                  }
+                >
+                  {server.status}
+                </p>
+
+                <div className="mt-4 space-y-2">
+                  <p>CPU: {server.cpu}%</p>
+
+                  <p>RAM: {server.ram}%</p>
+
+                  <p>Disk: {server.disk}%</p>
+
+                  <p>
+                    RAID: <span className="text-green-400">RAID 5</span>
+                  </p>
                 </div>
               </div>
             ))}
-          </div>
         </div>
+      </section>
+      <section className="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-6">
+        <div className="xl:col-span-2">
+          <PerformanceChart />
+        </div>
+
+        <NetworkInfoCard />
 
         <RiskPredictionCard />
       </section>
 
-      <section className="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-6">
-        <VoltageChart voltageData={voltageData} />
-
+      <section className="mt-6">
         <RecentAlerts alerts={alerts.slice(0, 3)} />
+        <AlertHistoryTable />
       </section>
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-6">
@@ -280,7 +397,7 @@ function ServerHealthPage({ serverData }) {
         API.
       </p>
 
-      <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 mt-6">
+      <div className="bg-slate-900 rounded-2xl p-3 min-h-35 border border-slate-800 mt-6">
         <h2 className="text-xl font-semibold mb-5">Server Resource Usage</h2>
 
         <div className="space-y-6">
@@ -304,46 +421,6 @@ function ServerHealthPage({ serverData }) {
   );
 }
 
-function PowerMonitorPage({ voltageData }) {
-  return (
-    <section className="mt-6">
-      <h1 className="text-3xl font-bold">Power Monitor</h1>
-      <p className="text-slate-400 mt-2">
-        This page will receive voltage, current, and UPS readings from backend
-        API.
-      </p>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-        {voltageData.map((item) => (
-          <div
-            key={item.time}
-            className={`rounded-2xl p-5 border ${
-              item.voltage >= 250
-                ? "bg-red-500/10 border-red-500/30"
-                : "bg-slate-900 border-slate-800"
-            }`}
-          >
-            <p className="text-sm text-slate-400">{item.time}</p>
-            <h2
-              className={`text-3xl font-bold mt-2 ${
-                item.voltage >= 250 ? "text-red-400" : "text-yellow-400"
-              }`}
-            >
-              {item.voltage}V
-            </h2>
-            <p className="text-sm text-slate-400 mt-2">
-              Current: {item.current}A
-            </p>
-            <p className="text-sm text-slate-400">UPS Load: {item.upsLoad}%</p>
-          </div>
-        ))}
-      </div>
-
-      <ApiNote endpoint="GET /api/power-status" />
-    </section>
-  );
-}
-
 function MLPredictionPage() {
   const reasons = [
     "CPU usage increased continuously for last 25 minutes",
@@ -363,18 +440,18 @@ function MLPredictionPage() {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 mt-6">
         <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-2xl p-6">
           <p className="text-slate-400">Server Crash Risk</p>
-          <h2 className="text-5xl font-bold text-yellow-400 mt-3">Medium</h2>
+          <h2 className="text-3xl font-bold text-yellow-400 mt-3">Medium</h2>
           <p className="text-slate-500 mt-3">Confidence: 87%</p>
         </div>
 
         <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-6">
           <p className="text-slate-400">Voltage Surge Risk</p>
-          <h2 className="text-5xl font-bold text-red-400 mt-3">High</h2>
+          <h2 className="text-3xl font-bold text-red-400 mt-3">High</h2>
           <p className="text-slate-500 mt-3">Confidence: 91%</p>
         </div>
       </div>
 
-      <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800 mt-6">
+      <div className=" bg-slate-900 rounded-2xl p-4 border border-slate-800 mt-6">
         <h2 className="text-xl font-semibold">Model Output Explanation</h2>
 
         <p className="text-slate-400 mt-4">
@@ -419,7 +496,7 @@ function ReportsPage() {
         {reports.map((report) => (
           <div
             key={report}
-            className="bg-slate-900 rounded-2xl p-5 border border-slate-800 flex justify-between items-center"
+            className="bg-slate-900 rounded-2xl p-3 min-h-35 border border-slate-800 flex justify-between items-center"
           >
             <div>
               <h2 className="font-semibold">{report}</h2>
@@ -464,7 +541,7 @@ function SettingsPage() {
         Configure threshold values for alert and prediction logic.
       </p>
 
-      <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800 mt-6 max-w-2xl">
+      <div className="bg-slate-900 rounded-2xl p-4 border border-slate-800 mt-6 max-w-2xl">
         <div className="space-y-5">
           <InputField
             label="CPU Threshold (%)"
@@ -510,7 +587,7 @@ function SettingsPage() {
 
 function RiskPredictionCard() {
   return (
-    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg">
+    <div className="bg-slate-900 rounded-2xl p-3 min-h-35 border border-slate-800 shadow-lg">
       <h2 className="text-xl font-semibold mb-5">Risk Prediction</h2>
 
       <div className="space-y-6">
@@ -534,57 +611,12 @@ function RiskPredictionCard() {
   );
 }
 
-function VoltageChart({ voltageData }) {
-  return (
-    <div className="xl:col-span-2 bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-xl font-semibold">Voltage Monitoring</h2>
-          <p className="text-sm text-slate-400">
-            Power fluctuation and surge prediction
-          </p>
-        </div>
-        <span className="text-red-400 text-sm">Threshold: 250V</span>
-      </div>
-
-      <div className="grid grid-cols-6 gap-4 items-end h-72 border-b border-slate-700 pb-3">
-        {voltageData.map((item) => {
-          const height = ((item.voltage - 220) / 40) * 100;
-
-          return (
-            <div key={item.time} className="flex flex-col items-center gap-2">
-              <p
-                className={`text-sm font-semibold ${
-                  item.voltage >= 250 ? "text-red-400" : "text-yellow-400"
-                }`}
-              >
-                {item.voltage}V
-              </p>
-
-              <div className="w-full bg-slate-800 rounded-t-xl h-56 flex items-end overflow-hidden">
-                <div
-                  className={`w-full rounded-t-xl ${
-                    item.voltage >= 250 ? "bg-red-500" : "bg-yellow-400"
-                  }`}
-                  style={{ height: `${height}%` }}
-                ></div>
-              </div>
-
-              <p className="text-xs text-slate-500">{item.time}</p>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 function RecentAlerts({ alerts }) {
   return (
-    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg">
+    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg w-full">
       <h2 className="text-xl font-semibold mb-5">Recent Alerts</h2>
 
-      <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {alerts.map((alert, index) => (
           <AlertItem key={index} alert={alert} />
         ))}
@@ -602,8 +634,8 @@ function AlertItem({ alert }) {
             alert.type === "Critical"
               ? "bg-red-500/10 text-red-400 border-red-500/30"
               : alert.type === "Warning"
-              ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
-              : "bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
+                ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
+                : "bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
           }`}
         >
           {alert.type}
@@ -625,7 +657,7 @@ function StatCard({ title, value, status, color }) {
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 min-h-35 shadow-lg">
       <div className="flex justify-between items-center">
         <div
           className={`w-12 h-12 rounded-xl flex items-center justify-center border ${styles[color]}`}
@@ -667,7 +699,7 @@ function Progress({ label, value, color }) {
 
 function InfoBox({ title, value }) {
   return (
-    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800">
+    <div className="bg-slate-900rounded-2xl p-3 min-h-35 border border-slate-800">
       <p className="text-sm text-slate-400">{title}</p>
       <h3 className="text-lg font-semibold mt-2 text-cyan-400">{value}</h3>
     </div>

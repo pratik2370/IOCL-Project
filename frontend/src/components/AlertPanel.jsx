@@ -23,15 +23,18 @@ function AlertPanel() {
   ];
 
   return (
-    <div className="bg-slate-900 rounded-2xl p-5 shadow-lg border border-slate-800">
+    <div className="bg-slate-900 rounded-2xl p-3 min-h-35 shadow-lg border border-slate-800">
       <div className="flex items-center gap-3 mb-4">
         <AlertTriangle className="text-red-400" />
         <h2 className="text-xl font-semibold">Recent Alerts</h2>
       </div>
 
-      <div className="space-y-4">
+      <div className="grid grid-rows-3 gap-4 h-full">
         {alerts.map((alert, index) => (
-          <div key={index} className="bg-slate-800 rounded-xl p-4">
+          <div
+            key={index}
+            className="bg-slate-800 rounded-xl p-4 h-full flex flex-col justify-between"
+          >
             <div className="flex justify-between items-center mb-2">
               <span className={`text-xs px-3 py-1 rounded-full ${alert.color}`}>
                 {alert.level}
