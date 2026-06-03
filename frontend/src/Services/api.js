@@ -37,4 +37,10 @@ export const updateThresholds = async (settingsData) => {
   return response.data;
 };
 
+export const getLiveServers = async () => {
+  const response = await axios.get("http://localhost:8000/api/live-servers");
+
+  return response.data;
+};
+
 export default api;

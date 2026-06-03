@@ -8,6 +8,7 @@ import HardDiskHealthCard from "./components/HardDiskHealthCard";
 import NetworkInfoCard from "./components/NetworkInfoCard";
 import AlertHistoryTable from "./components/AlertHistoryTable";
 import ServerDetailsModal from "./components/ServerDetailsModal";
+import Reports from "./Pages/Reports";
 
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
@@ -97,6 +98,8 @@ function App() {
     } catch (error) {
       console.error("API ERROR:", error);
     }
+
+    console.log(selectedServerDetails);
   };
 
   return (
@@ -173,6 +176,8 @@ px-4 py-3 rounded-xl transition-all duration-300 ${
               selectedServer={selectedServer}
               setSelectedServer={setSelectedServer}
               lastUpdated={lastUpdated}
+              setSelectedServerDetails={setSelectedServerDetails}
+              setNotification={setNotification}
             />
           )}
 
@@ -182,10 +187,14 @@ px-4 py-3 rounded-xl transition-all duration-300 ${
 
           {activePage === "Alerts" && <Alerts />}
 
-          {activePage === "Reports" && <ReportsPage />}
+          {activePage === "Reports" && <Reports />}
 
           {activePage === "Settings" && <SettingsPage />}
         </main>
+        <ServerDetailsModal
+          server={selectedServerDetails}
+          onClose={() => setSelectedServerDetails(null)}
+        />
       </div>
     </>
   );
@@ -197,6 +206,8 @@ function DashboardPage({
   selectedServer,
   setSelectedServer,
   lastUpdated,
+  setSelectedServerDetails,
+  setNotification,
 }) {
   console.log("Dashboard serverData:", serverData);
 
@@ -211,6 +222,7 @@ function DashboardPage({
       ip: "192.168.1.103",
       cpu: 92,
       ram: 88,
+      net: 95,
       disk: 78,
       status: "Critical",
     },
@@ -219,6 +231,7 @@ function DashboardPage({
       ip: "192.168.1.102",
       cpu: 75,
       ram: 70,
+      net: 46,
       disk: 95,
       status: "Warning",
     },
@@ -227,6 +240,7 @@ function DashboardPage({
       ip: "192.168.1.101",
       cpu: 45,
       ram: 52,
+      net: 75,
       disk: 98,
       status: "Healthy",
     },
@@ -235,6 +249,7 @@ function DashboardPage({
       ip: "192.168.1.104",
       cpu: 38,
       ram: 40,
+      net: 46,
       disk: 97,
       status: "Healthy",
     },
@@ -244,8 +259,34 @@ function DashboardPage({
     (server) => server.status === "Critical" || server.status === "Warning",
   );
 
+  const diskFailureServer = servers.find((server) => server.disk < 80);
+
+
+
   return (
     <>
+      {diskFailureServer && (
+        <div className="fixed top-5 right-5 z-50 w-87.5 bg-slate-900 border border-red-500 rounded-2xl p-4 shadow-xl">
+          <h2 className="text-red-400 text-lg font-bold">
+            ⚠ Hard Disk Failure
+          </h2>
+
+          <p className="mt-2 font-semibold">{diskFailureServer.id}</p>
+
+          <p className="text-sm">Disk Health: {diskFailureServer.disk}%</p>
+
+          <p className="text-slate-400 text-sm mt-2">
+            Replace disk within 48 hours.
+          </p>
+
+          <button
+            onClick={() => setShowDiskAlert(false)}
+            className="mt-3 bg-red-500 px-3 py-1 rounded-lg text-sm"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       <section className="mt-6">
         <div className="flex justify-between items-start">
           <div>

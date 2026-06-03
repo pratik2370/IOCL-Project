@@ -1,112 +1,88 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Progress from "../components/Progress";
+import { getLiveServers } from "../Services/api";
+import ServerDetailsModal from "../components/ServerDetailsModal";
 
 function LiveServers() {
   const [serverFilter, setServerFilter] = useState("All Servers");
 
-  const liveServers = [
-    {
-      id: 1,
-      name: "Refinery Main App Server",
-      ip: "192.168.10.21",
-      cpu: 92,
-      ram: 88,
-      diskUsage: 81,
-      hardDiskHealth: "Warning",
-      status: "At Risk",
-      riskLevel: "Critical",
-      alert: true,
-      prediction: "Server overload likely in next 8 minutes",
-      lastUpdated: "Live",
-    },
-    {
-      id: 2,
-      name: "SCADA Data Logging Server",
-      ip: "192.168.10.45",
-      cpu: 86,
-      ram: 83,
-      diskUsage: 79,
-      hardDiskHealth: "Warning",
-      status: "At Risk",
-      riskLevel: "High",
-      alert: true,
-      prediction: "High memory usage pattern detected by ML model",
-      lastUpdated: "Live",
-    },
-    {
-      id: 3,
-      name: "Database Backup Server",
-      ip: "192.168.10.34",
-      cpu: 67,
-      ram: 71,
-      diskUsage: 64,
-      hardDiskHealth: "Good",
-      status: "Stable",
-      riskLevel: "Normal",
-      alert: false,
-      prediction: "No immediate failure risk detected",
-      lastUpdated: "Live",
-    },
-    {
-      id: 4,
-      name: "Network Monitoring Server",
-      ip: "192.168.10.52",
-      cpu: 48,
-      ram: 55,
-      diskUsage: 43,
-      hardDiskHealth: "Good",
-      status: "Stable",
-      riskLevel: "Normal",
-      alert: false,
-      prediction: "Server running normally",
-      lastUpdated: "Live",
-    },
-    {
-      id: 5,
-      name: "UPS Power Analytics Server",
-      ip: "192.168.10.63",
-      cpu: 74,
-      ram: 69,
-      diskUsage: 58,
-      hardDiskHealth: "Good",
-      status: "Stable",
-      riskLevel: "Medium",
-      alert: false,
-      prediction: "Moderate load, no immediate action required",
-      lastUpdated: "Live",
-    },
-  ];
+  const [liveServers, setLiveServers] = useState([]);
 
-  const sortedServers = [...liveServers].sort((a, b) => {
-    if (a.alert && !b.alert) return -1;
-    if (!a.alert && b.alert) return 1;
+  const [selectedServer, setSelectedServer] = useState(null);
 
-    const riskOrder = {
-      Critical: 1,
-      High: 2,
-      Medium: 3,
-      Normal: 4,
-    };
+  const [diskFailureServer, setDiskFailureServer] = useState(null);
 
-    return riskOrder[a.riskLevel] - riskOrder[b.riskLevel];
-  });
+  useEffect(() => {
+    loadServers();
+  }, []);
+
+  useEffect(() => {
+    const faultyServer = liveServers.find(
+      (server) => server.diskUsage >= 80 || server.hardDiskHealth === "Warning",
+    );
+
+    if (faultyServer) {
+      setDiskFailureServer(faultyServer);
+    }
+  }, [liveServers]);
+const loadServers = async () => {
+  try {
+    const data = await getLiveServers();
+
+    console.log("LIVE SERVERS:", data);
+
+    const normalizedData = data.map((server) => ({
+      ...server,
+
+      diskUsage: server.disk,
+
+      riskLevel:
+        server.status === "Critical"
+          ? "Critical"
+          : server.status === "Warning"
+            ? "High"
+            : "Low",
+
+      alert: server.status === "Critical" || server.status === "Warning",
+
+      hardDiskHealth: server.disk >= 80 ? "Warning" : "Healthy",
+    }));
+
+    setLiveServers(normalizedData);
+  } catch (error) {
+    console.error("Live Server Error:", error);
+  }
+};
+
+const sortedServers = [...liveServers].sort((a, b) => {
+  const priority = {
+    Critical: 1,
+    Warning: 2,
+    Healthy: 3,
+  };
+
+  return priority[a.status] - priority[b.status];
+}); 
 
   const filteredServers = sortedServers.filter((server) => {
     if (serverFilter === "All Servers") return true;
     if (serverFilter === "At Risk") return server.alert === true;
     if (serverFilter === "Critical") return server.riskLevel === "Critical";
-    if (serverFilter === "Stable") return server.status === "Stable";
+    if (serverFilter === "Stable") return server.status === "Healthy";
     return true;
   });
 
-  const totalServers = liveServers.length;
-  const riskServers = liveServers.filter((server) => server.alert).length;
-  const stableServers = liveServers.filter(
-    (server) => server.status === "Stable"
-  ).length;
-  const criticalServers = liveServers.filter(
-    (server) => server.riskLevel === "Critical"
-  ).length;
+ const totalServers = liveServers.length;
+
+ const riskServers = liveServers.filter((server) => server.alert).length;
+
+ const stableServers = liveServers.filter(
+   (server) => server.status === "Healthy",
+ ).length;
+
+ const criticalServers = liveServers.filter(
+   (server) => server.status === "Critical",
+ ).length;
 
   return (
     <section className="mt-6">
@@ -114,8 +90,8 @@ function LiveServers() {
         <div>
           <h1 className="text-3xl md:text-4xl font-bold">Live Servers</h1>
           <p className="text-slate-400 mt-2">
-            Real-time connected server monitoring with IP address, health status,
-            and ML-based overload prediction.
+            Real-time connected server monitoring with IP address, health
+            status, and ML-based overload prediction.
           </p>
         </div>
 
@@ -153,7 +129,11 @@ function LiveServers() {
 
       <div className="mt-6 space-y-5">
         {filteredServers.map((server) => (
-          <ServerHealthCard key={server.id} server={server} />
+          <ServerHealthCard
+            key={server.ip}
+            server={server}
+            setSelectedServer={setSelectedServer}
+          />
         ))}
       </div>
 
@@ -172,17 +152,21 @@ function LiveServers() {
           <span className="font-semibold">GET /api/live-servers</span>
         </p>
       </div>
+      <ServerDetailsModal
+        server={selectedServer}
+        onClose={() => setSelectedServer(null)}
+      />
     </section>
   );
 }
 
-function ServerHealthCard({ server }) {
+function ServerHealthCard({ server, setSelectedServer }) {
   const isRisky = server.alert;
 
   return (
     <div
       className={`rounded-2xl p-3 min-h-35 border shadow-lg transition ${
-        isRisky
+        server.status === "Critical" || server.status === "Warning"
           ? "bg-red-500/10 border-red-500/40"
           : "bg-slate-900 border-slate-800"
       }`}
@@ -192,13 +176,13 @@ function ServerHealthCard({ server }) {
           <div className="flex flex-wrap items-center gap-3">
             <div
               className={`w-4 h-4 rounded-full ${
-                isRisky ? "bg-red-500 animate-pulse" : "bg-green-400"
+                server.alert ? "bg-red-500 animate-pulse" : "bg-green-400"
               }`}
             ></div>
 
             <h2 className="text-xl font-semibold">{server.name}</h2>
 
-            {isRisky && (
+            {server.alert && (
               <span className="bg-red-500 text-white text-xs px-3 py-1 rounded-full font-semibold">
                 ALERT
               </span>
@@ -231,7 +215,7 @@ function ServerHealthCard({ server }) {
 
           <p className="text-sm text-slate-500 mt-4">
             ML Prediction:{" "}
-            <span className={isRisky ? "text-red-400" : "text-green-400"}>
+            <span className={server.alert ? "text-red-400" : "text-green-400"}>
               {server.prediction}
             </span>
           </p>
@@ -293,7 +277,7 @@ function ServerHealthCard({ server }) {
           <p className="text-sm text-slate-400">Current Status</p>
           <h3
             className={`font-semibold ${
-              isRisky ? "text-red-400" : "text-green-400"
+              server.alert ? "text-red-400" : "text-green-400"
             }`}
           >
             {server.status}
@@ -306,8 +290,9 @@ function ServerHealthCard({ server }) {
         </div>
 
         <button
+          onClick={() => setSelectedServer(server)}
           className={`px-5 py-3 rounded-xl font-semibold ${
-            isRisky
+            server.alert
               ? "bg-red-600 hover:bg-red-700 text-white"
               : "bg-slate-800 hover:bg-slate-700 text-slate-300"
           }`}
