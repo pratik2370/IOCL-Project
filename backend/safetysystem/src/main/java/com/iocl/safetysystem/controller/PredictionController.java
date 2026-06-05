@@ -2,10 +2,12 @@ package com.iocl.safetysystem.controller;
 
 import com.iocl.safetysystem.dto.PredictionResponse;
 import com.iocl.safetysystem.model.Prediction;
+import com.iocl.safetysystem.service.MLService;
 import com.iocl.safetysystem.service.PredictionService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/prediction")
@@ -13,38 +15,27 @@ import java.util.List;
 public class PredictionController {
 
     private final PredictionService predictionService;
+    private final MLService mlService;
 
     public PredictionController(
-            PredictionService predictionService) {
+            PredictionService predictionService,
+            MLService mlService) {
 
         this.predictionService = predictionService;
+        this.mlService = mlService;
     }
 
-    // GET predictions
     @GetMapping
-public PredictionResponse getPrediction() {
+public Object getPrediction() {
 
-    return new PredictionResponse(
-            "Medium",
-            "High",
-            87,
-            91,
-            "Isolation Forest + Rule Engine",
-            "Reduce non-critical service load and verify UPS input voltage immediately.",
-            List.of(
-                    "CPU usage increased continuously",
-                    "RAM crossed 85%",
-                    "Voltage crossed 250V threshold"
-            )
-    );
+    return mlService.getServerRiskPrediction();
+
 }
 
-    // SAVE ML prediction
     @PostMapping
     public Prediction savePrediction(
             @RequestBody Prediction prediction) {
 
-        return predictionService
-                .savePrediction(prediction);
+        return predictionService.savePrediction(prediction);
     }
 }

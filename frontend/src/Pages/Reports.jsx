@@ -72,7 +72,7 @@ function Reports() {
     ).length;
 
     doc.setFontSize(16);
-    doc.text("AI Prediction Summary", 20, tableEnd + 20);
+    doc.text("AI Risk & Forecast Summary", 20, tableEnd + 20);
 
     doc.setFontSize(12);
 
@@ -193,18 +193,20 @@ function Reports() {
         <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 flex justify-between items-center">
           <div>
             <h3 className="text-xl font-semibold">
-              Voltage Surge Analysis Report
+              Resource Load Forecast Report
             </h3>
-            <p className="text-slate-400 mt-1">Generated today</p>
-          </div>
-
-          <button
-            onClick={() => downloadReport("Voltage Surge Analysis Report")}
-            className="bg-cyan-500 hover:bg-cyan-600 px-5 py-3 rounded-xl font-semibold"
-          >
-            Download
-          </button>
+          <p className="text-slate-400 mt-1">
+            Generated using XGBoost + LSTM forecasting
+          </p>
         </div>
+
+  <button
+    onClick={() => downloadReport("Resource Load Forecast Report")}
+    className="bg-cyan-500 hover:bg-cyan-600 px-5 py-3 rounded-xl font-semibold"
+  >
+    Download
+  </button>
+</div>
 
         <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 flex justify-between items-center">
           <div>
