@@ -11,7 +11,10 @@ function ServerHealth() {
   const loadHealthData = async () => {
     try {
       const response = await getServerHealth();
-      setHealthData(response.data);
+
+      console.log("HEALTH DATA:", response);
+
+      setHealthData(response);
     } catch (error) {
       console.error("Error loading health data:", error);
     }
@@ -20,27 +23,30 @@ function ServerHealth() {
   return (
     <section className="mt-6">
       <h1 className="text-4xl font-bold">Server Health</h1>
-      <p className="text-slate-400 mt-2">
-        CPU, RAM, disk and network monitoring.
-      </p>
+
+      <p className="text-slate-400 mt-2">Live CPU, RAM and Disk Monitoring</p>
 
       <div className="mt-6 space-y-4">
-        {healthData.map((item, index) => (
-          <div key={index} className="bg-slate-800 p-4 rounded-lg">
+        {healthData.map((server, index) => (
+          <div
+            key={index}
+            className="bg-slate-800 p-4 rounded-lg border border-slate-700"
+          >
+            <h2 className="text-xl font-bold text-cyan-400">
+              {server.serverName}
+            </h2>
+
+            <p>IP: {server.ip}</p>
+
+            <p>CPU: {server.cpu}%</p>
+
+            <p>RAM: {server.ram}%</p>
+
+            <p>Disk Usage: {server.diskUsage}%</p>
+
             <p>
-              <strong>Time:</strong> {item.time}
-            </p>
-            <p>
-              <strong>CPU:</strong> {item.cpu}%
-            </p>
-            <p>
-              <strong>RAM:</strong> {item.ram}%
-            </p>
-            <p>
-              <strong>Network:</strong> {item.net}%
-            </p>
-            <p>
-              <strong>Disk:</strong> {item.disk}%
+              Disk Health:
+              <span className="text-green-400 ml-2">{server.diskHealth}</span>
             </p>
           </div>
         ))}

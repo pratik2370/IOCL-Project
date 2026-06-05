@@ -1,7 +1,30 @@
+import { useEffect, useState } from "react";
+import { getLiveServers } from "../Services/api";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
 function Reports() {
+  const [servers, setServers] = useState([]);
+
+  useEffect(() => {
+    loadServers();
+
+    const interval = setInterval(() => {
+      loadServers();
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const loadServers = async () => {
+    try {
+      const data = await getLiveServers();
+      setServers(data);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   const downloadReport = (title) => {
     const doc = new jsPDF();
 
@@ -22,17 +45,19 @@ function Reports() {
     doc.text(`Generated: ${new Date().toLocaleString()}`, 20, 48);
 
     // ================= SERVER TABLE =================
+
+    const serverRows = servers.map((server) => [
+      server.serverName,
+      `${server.cpu}%`,
+      `${server.ram}%`,
+      `${server.diskUsage}%`,
+      server.diskHealth,
+    ]);
+
     autoTable(doc, {
       startY: 60,
-
       head: [["Server", "CPU", "RAM", "Disk", "Status"]],
-
-      body: [
-        ["SERVER-01", "45%", "52%", "98%", "Healthy"],
-        ["SERVER-02", "75%", "70%", "95%", "Warning"],
-        ["SERVER-03", "92%", "88%", "90%", "Critical"],
-      ],
-
+      body: serverRows,
       headStyles: {
         fillColor: [0, 123, 255],
       },
@@ -40,39 +65,71 @@ function Reports() {
 
     const tableEnd = doc.lastAutoTable.finalY;
 
-    // ================= AI PREDICTION =================
+    // ================= AI SUMMARY =================
+
+    const criticalCount = servers.filter(
+      (s) => s.cpu > 85 || s.ram > 85 || s.diskUsage > 95,
+    ).length;
+
     doc.setFontSize(16);
     doc.text("AI Prediction Summary", 20, tableEnd + 20);
 
     doc.setFontSize(12);
 
-    doc.text("Server Crash Risk : Medium", 25, tableEnd + 35);
+    doc.text(`Servers Monitored : ${servers.length}`, 25, tableEnd + 35);
 
-    doc.text("Voltage Surge Risk : High", 25, tableEnd + 45);
+    doc.text(`Critical Servers : ${criticalCount}`, 25, tableEnd + 45);
 
-    doc.text("Prediction Confidence : 87%", 25, tableEnd + 55);
+    doc.text(
+      `System Health : ${criticalCount > 0 ? "Warning" : "Healthy"}`,
+      25,
+      tableEnd + 55,
+    );
 
-    // ================= ALERT TABLE =================
+    // ================= DYNAMIC ALERTS =================
+
+    const alerts = [];
+
+    servers.forEach((server) => {
+      if (server.cpu > 85) {
+        alerts.push([
+          new Date().toLocaleTimeString(),
+          `${server.serverName} CPU crossed 85%`,
+          "Critical",
+        ]);
+      }
+
+      if (server.ram > 85) {
+        alerts.push([
+          new Date().toLocaleTimeString(),
+          `${server.serverName} RAM crossed 85%`,
+          "Warning",
+        ]);
+      }
+
+      if (server.diskUsage > 90) {
+        alerts.push([
+          new Date().toLocaleTimeString(),
+          `${server.serverName} Disk usage high`,
+          "Critical",
+        ]);
+      }
+    });
+
     doc.setFontSize(16);
     doc.text("Recent Alerts", 20, tableEnd + 80);
 
     autoTable(doc, {
       startY: tableEnd + 90,
-
       head: [["Time", "Alert", "Severity"]],
-
-      body: [
-        ["10:25", "CPU crossed 90%", "Critical"],
-        ["10:20", "RAM crossed 85%", "Warning"],
-        ["10:18", "Voltage exceeded threshold", "Critical"],
-      ],
-
+      body: alerts.length > 0 ? alerts : [["--", "No active alerts", "Info"]],
       headStyles: {
         fillColor: [220, 53, 69],
       },
     });
 
-    // ================= SIGNATURE SECTION =================
+    // ================= SIGNATURE =================
+
     const footerY = doc.lastAutoTable.finalY + 35;
 
     doc.line(20, footerY, 80, footerY);
@@ -82,13 +139,13 @@ function Reports() {
     doc.text("Control Room", 130, footerY + 10);
 
     // ================= FOOTER =================
-    doc.setFontSize(10);
 
+    doc.setFontSize(10);
     doc.text("RefineryShield AI Monitoring System", 65, 285);
 
-    // SAVE LAST
     doc.save(`${title}.pdf`);
   };
+
   return (
     <section className="mt-6">
       <h1 className="text-4xl font-bold">Reports</h1>
@@ -96,6 +153,25 @@ function Reports() {
       <p className="text-slate-400 mt-2">
         Daily reports and downloadable summaries.
       </p>
+      <div className="mt-6 bg-slate-900 p-5 rounded-2xl border border-slate-800">
+        <h3 className="text-xl font-bold mb-4">Live Server Metrics</h3>
+
+        {servers.map((server) => (
+          <div key={server.ip} className="border-b border-slate-700 py-3">
+            <p className="text-cyan-400">{server.serverName}</p>
+
+            <p>IP: {server.ip}</p>
+
+            <p>CPU: {server.cpu}%</p>
+
+            <p>RAM: {server.ram}%</p>
+
+            <p>Disk: {server.diskUsage}%</p>
+
+            <p>Health: {server.diskHealth}</p>
+          </div>
+        ))}
+      </div>
 
       <div className="mt-8 space-y-5">
         <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 flex justify-between items-center">

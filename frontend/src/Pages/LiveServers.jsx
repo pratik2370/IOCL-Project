@@ -18,51 +18,53 @@ function LiveServers() {
 
   useEffect(() => {
     const faultyServer = liveServers.find(
-      (server) => server.diskUsage >= 80 || server.hardDiskHealth === "Warning",
+      (server) => server.diskUsage >= 90 || server.diskHealth !== "Healthy",
     );
 
     if (faultyServer) {
       setDiskFailureServer(faultyServer);
     }
   }, [liveServers]);
-const loadServers = async () => {
-  try {
-    const data = await getLiveServers();
+  const loadServers = async () => {
+    try {
+      const data = await getLiveServers();
 
-    console.log("LIVE SERVERS:", data);
+      console.log("LIVE SERVERS:", data);
 
-    const normalizedData = data.map((server) => ({
-      ...server,
+      const normalizedData = data.map((server) => ({
+        ...server,
 
-      diskUsage: server.disk,
+        riskLevel:
+          server.cpu > 85 || server.ram > 85 || server.diskUsage > 95
+            ? "Critical"
+            : server.cpu > 70 || server.ram > 70
+              ? "High"
+              : "Low",
 
-      riskLevel:
-        server.status === "Critical"
-          ? "Critical"
-          : server.status === "Warning"
-            ? "High"
-            : "Low",
+        alert: server.cpu > 85 || server.ram > 85 || server.diskUsage > 95,
 
-      alert: server.status === "Critical" || server.status === "Warning",
+        prediction:
+          server.cpu > 85 || server.ram > 85
+            ? "Possible overload detected"
+            : "System Stable",
+      }));
 
-      hardDiskHealth: server.disk >= 80 ? "Warning" : "Healthy",
-    }));
-
-    setLiveServers(normalizedData);
-  } catch (error) {
-    console.error("Live Server Error:", error);
-  }
-};
-
-const sortedServers = [...liveServers].sort((a, b) => {
-  const priority = {
-    Critical: 1,
-    Warning: 2,
-    Healthy: 3,
+      setLiveServers(normalizedData);
+      console.log("NORMALIZED DATA:", normalizedData);
+    } catch (error) {
+      console.error("Live Server Error:", error);
+    }
   };
 
-  return priority[a.status] - priority[b.status];
-}); 
+  const sortedServers = [...liveServers].sort((a, b) => {
+    const priority = {
+      Critical: 1,
+      Warning: 2,
+      Healthy: 3,
+    };
+
+    return priority[a.status] - priority[b.status];
+  });
 
   const filteredServers = sortedServers.filter((server) => {
     if (serverFilter === "All Servers") return true;
@@ -72,17 +74,20 @@ const sortedServers = [...liveServers].sort((a, b) => {
     return true;
   });
 
- const totalServers = liveServers.length;
+  const totalServers = liveServers.length;
 
- const riskServers = liveServers.filter((server) => server.alert).length;
+  console.log("LIVE SERVERS =", liveServers);
+  console.log("FILTERED SERVERS =", filteredServers);
 
- const stableServers = liveServers.filter(
-   (server) => server.status === "Healthy",
- ).length;
+  const riskServers = liveServers.filter((server) => server.alert).length;
 
- const criticalServers = liveServers.filter(
-   (server) => server.status === "Critical",
- ).length;
+  const stableServers = liveServers.filter(
+    (server) => server.status === "Healthy",
+  ).length;
+
+  const criticalServers = liveServers.filter(
+    (server) => server.status === "Critical",
+  ).length;
 
   return (
     <section className="mt-6">
@@ -180,7 +185,7 @@ function ServerHealthCard({ server, setSelectedServer }) {
               }`}
             ></div>
 
-            <h2 className="text-xl font-semibold">{server.name}</h2>
+            <h2 className="text-xl font-semibold">{server.serverName}</h2>
 
             {server.alert && (
               <span className="bg-red-500 text-white text-xs px-3 py-1 rounded-full font-semibold">
@@ -245,9 +250,9 @@ function ServerHealthCard({ server, setSelectedServer }) {
 
           <MiniMetric
             label="HDD Health"
-            value={server.hardDiskHealth}
-            status={server.hardDiskHealth}
-            danger={server.hardDiskHealth !== "Good"}
+            value={server.diskHealth}
+            status={server.diskHealth}
+            danger={server.diskHealth !== "Healthy"}
           />
         </div>
       </div>

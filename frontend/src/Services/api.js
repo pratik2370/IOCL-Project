@@ -8,8 +8,9 @@ const api = axios.create({
 });
 
 export const getServerHealth = async () => {
-  const response = await api.get("/server-health");
-  return response.data.data;
+  const response = await fetch("http://localhost:8000/api/servers/all");
+
+  return await response.json();
 };
 
 export const getPowerStatus = async () => {
@@ -38,9 +39,15 @@ export const updateThresholds = async (settingsData) => {
 };
 
 export const getLiveServers = async () => {
-  const response = await axios.get("http://localhost:8000/api/live-servers");
+  const response = await axios.get("http://localhost:8000/api/servers/all");
 
   return response.data;
+};
+
+export const getLanDevices = async () => {
+  const response = await fetch("http://localhost:8000/api/lan/scan");
+
+  return await response.json();
 };
 
 export default api;

@@ -9,6 +9,7 @@ import NetworkInfoCard from "./components/NetworkInfoCard";
 import AlertHistoryTable from "./components/AlertHistoryTable";
 import ServerDetailsModal from "./components/ServerDetailsModal";
 import Reports from "./Pages/Reports";
+import LanDevices from "./Pages/LanDevices";
 
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
@@ -21,6 +22,7 @@ function App() {
   const menuItems = [
     "Dashboard",
     "Live Servers",
+    "LAN Devices",
     "ML Prediction",
     "Alerts",
     "Reports",
@@ -30,6 +32,7 @@ function App() {
   const menuIcons = {
     Dashboard: "📊",
     "Live Servers": "🖥️",
+    "LAN Devices": "🌐",
     "ML Prediction": "🤖",
     Alerts: "🚨",
     Reports: "📄",
@@ -38,24 +41,33 @@ function App() {
 
   const [serverData, setServerData] = useState([]);
 
-  const alerts = [
-    {
-      type: "Critical",
-      message: "Voltage crossed 250V safe threshold",
-      time: "10:25 AM",
-    },
-    { type: "Warning", message: "RAM usage crossed 85%", time: "10:20 AM" },
-    {
-      type: "Warning",
-      message: "CPU load rising continuously",
-      time: "10:18 AM",
-    },
-    {
-      type: "Info",
-      message: "System running in offline local mode",
-      time: "10:10 AM",
-    },
-  ];
+  const alerts = [];
+
+  serverData.forEach((server) => {
+    if (server.cpu > 90) {
+      alerts.push({
+        type: "Critical",
+        message: `${server.id} CPU crossed 90%`,
+        time: new Date().toLocaleTimeString(),
+      });
+    }
+
+    if (server.ram > 85) {
+      alerts.push({
+        type: "Warning",
+        message: `${server.id} RAM crossed 85%`,
+        time: new Date().toLocaleTimeString(),
+      });
+    }
+
+    if (server.disk > 95) {
+      alerts.push({
+        type: "Critical",
+        message: `${server.id} Disk Usage crossed 95%`,
+        time: new Date().toLocaleTimeString(),
+      });
+    }
+  });
 
   useEffect(() => {
     console.log("USE EFFECT RUNNING");
@@ -88,7 +100,7 @@ function App() {
       if (criticalServer) {
         setNotification({
           title: "Critical Alert",
-          message: `${criticalServer.id} overloaded`,
+          message: `${criticalServer.serverName} overloaded`,
         });
 
         setTimeout(() => {
@@ -183,6 +195,8 @@ px-4 py-3 rounded-xl transition-all duration-300 ${
 
           {activePage === "Live Servers" && <LiveServers />}
 
+          {activePage === "LAN Devices" && <LanDevices />}
+
           {activePage === "ML Prediction" && <MLPredictionPage />}
 
           {activePage === "Alerts" && <Alerts />}
@@ -213,55 +227,42 @@ function DashboardPage({
 
   const latestServer =
     serverData && serverData.length > 0
-      ? serverData[serverData.length - 1]
-      : { cpu: 0, ram: 0, net: 0, disk: 0 };
+      ? serverData[0]
+      : {
+          cpu: 0,
+          ram: 0,
+          diskUsage: 0,
+        };
 
-  const servers = [
-    {
-      id: "SERVER-03",
-      ip: "192.168.1.103",
-      cpu: 92,
-      ram: 88,
-      net: 95,
-      disk: 78,
-      status: "Critical",
-    },
-    {
-      id: "SERVER-02",
-      ip: "192.168.1.102",
-      cpu: 75,
-      ram: 70,
-      net: 46,
-      disk: 95,
-      status: "Warning",
-    },
-    {
-      id: "SERVER-01",
-      ip: "192.168.1.101",
-      cpu: 45,
-      ram: 52,
-      net: 75,
-      disk: 98,
-      status: "Healthy",
-    },
-    {
-      id: "SERVER-04",
-      ip: "192.168.1.104",
-      cpu: 38,
-      ram: 40,
-      net: 46,
-      disk: 97,
-      status: "Healthy",
-    },
-  ];
+  console.log("LATEST SERVER:", latestServer);
+  console.log("SERVER DATA =", serverData);
+
+  const servers =
+    serverData?.map((server) => ({
+      id: server.serverName,
+      ip: server.ip,
+      cpu: server.cpu,
+      ram: server.ram,
+      disk: server.diskUsage,
+      diskHealth: server.diskHealth,
+
+      status:
+        server.cpu > 85 || server.ram > 85 || server.diskUsage > 95
+          ? "Critical"
+          : server.cpu > 70 || server.ram > 70
+            ? "Warning"
+            : "Healthy",
+    })) || [];
+
+  console.log("SERVERS =", servers);
 
   const faultyServers = servers.filter(
     (server) => server.status === "Critical" || server.status === "Warning",
   );
 
-  const diskFailureServer = servers.find((server) => server.disk < 80);
-
-
+  const diskFailureServer = servers.find(
+    (server) => server.diskHealth === "Critical" || server.disk > 95,
+  );
 
   return (
     <>
@@ -271,9 +272,11 @@ function DashboardPage({
             ⚠ Hard Disk Failure
           </h2>
 
-          <p className="mt-2 font-semibold">{diskFailureServer.id}</p>
+          <p>{diskFailureServer?.id}</p>
 
-          <p className="text-sm">Disk Health: {diskFailureServer.disk}%</p>
+          <p>Disk Usage: {diskFailureServer?.disk}%</p>
+
+          <p>Health: {diskFailureServer?.diskHealth}</p>
 
           <p className="text-slate-400 text-sm mt-2">
             Replace disk within 48 hours.
@@ -305,20 +308,28 @@ function DashboardPage({
 
           <div className="flex gap-3">
             <div className="bg-red-500/10 text-red-400 px-4 py-2 rounded-xl font-semibold">
-              3 Active Alerts
+              {alerts.length} Active Alerts
             </div>
           </div>
         </div>
       </section>
 
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mt-6">
-        <GaugeCard title="CPU Usage" value={latestServer.cpu} color="#facc15" />
-
-        <GaugeCard title="RAM Usage" value={latestServer.ram} color="#facc15" />
+        <GaugeCard
+          title="CPU Usage"
+          value={latestServer?.cpu || 0}
+          color="#facc15"
+        />
 
         <GaugeCard
-          title="Network Load"
-          value={latestServer.net}
+          title="RAM Usage"
+          value={latestServer?.ram || 0}
+          color="#facc15"
+        />
+
+        <GaugeCard
+          title="Disk Usage"
+          value={latestServer?.diskUsage || 0}
           color="#22c55e"
         />
 
@@ -334,15 +345,17 @@ function DashboardPage({
             className="bg-slate-800 border border-slate-700 rounded-xl px-4 py-2"
           >
             <option value="All">All Servers</option>
-            <option value="SERVER-01">SERVER-01</option>
-            <option value="SERVER-02">SERVER-02</option>
-            <option value="SERVER-03">SERVER-03</option>
-            <option value="SERVER-04">SERVER-04</option>
+
+            {servers.map((server) => (
+              <option key={server.id} value={server.id}>
+                {server.id}
+              </option>
+            ))}
           </select>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-          {servers
+          {[...servers]
             .sort((a, b) => {
               const priority = {
                 Critical: 1,
@@ -357,19 +370,19 @@ function DashboardPage({
                 key={server.id}
                 onClick={() => setSelectedServerDetails(server)}
                 className={`relative
-h-64
-p-5
-border
-rounded-b-2xl
-rounded-t-[50px]
-shadow-lg
-${
-  server.status === "Critical"
-    ? "bg-red-500/10 border-red-500 shadow-red-500/20"
-    : server.status === "Warning"
-      ? "bg-yellow-500/10 border-yellow-500 shadow-yellow-500/20"
-      : "bg-slate-900 border-green-500 shadow-green-500/20"
-}`}
+                h-64
+                p-5
+                border
+                rounded-b-2xl
+                rounded-t-[50px]
+                shadow-lg
+             ${
+               server.status === "Critical"
+                 ? "bg-red-500/10 border-red-500 shadow-red-500/20"
+                 : server.status === "Warning"
+                   ? "bg-yellow-500/10 border-yellow-500 shadow-yellow-500/20"
+                   : "bg-slate-900 border-green-500 shadow-green-500/20"
+             }`}
               >
                 <h3 className="font-bold text-xl">{server.id}</h3>
 
@@ -388,15 +401,13 @@ ${
                 </p>
 
                 <div className="mt-4 space-y-2">
-                  <p>CPU: {server.cpu}%</p>
+                  <p className="text-cyan-400">CPU: {server.cpu}%</p>
 
-                  <p>RAM: {server.ram}%</p>
+                  <p className="text-yellow-400">RAM: {server.ram}%</p>
 
-                  <p>Disk: {server.disk}%</p>
+                  <p className="text-green-400">Disk: {server.disk}%</p>
 
-                  <p>
-                    RAID: <span className="text-green-400">RAID 5</span>
-                  </p>
+                  <p className="text-purple-400">Health: {server.diskHealth}</p>
                 </div>
               </div>
             ))}

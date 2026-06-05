@@ -3,11 +3,13 @@ function ServerDetailsModal({ server, onClose }) {
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-      <div className="bg-slate-900 border border-cyan-500/30 rounded-2xl p-6 w-[800px] shadow-2xl">
+      <div className="bg-slate-900 border border-cyan-500/30 rounded-2xl p-6 w-200 shadow-2xl">
         {/* Header */}
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h2 className="text-3xl font-bold text-white">{server.name}</h2>
+            <h2 className="text-3xl font-bold text-white">
+              {server.serverName}
+            </h2>
             <p className="text-cyan-400 mt-1">{server.ip}</p>
           </div>
 
