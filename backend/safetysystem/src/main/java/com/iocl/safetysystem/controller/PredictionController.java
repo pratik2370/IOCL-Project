@@ -1,13 +1,9 @@
 package com.iocl.safetysystem.controller;
-
-import com.iocl.safetysystem.dto.PredictionResponse;
 import com.iocl.safetysystem.model.Prediction;
 import com.iocl.safetysystem.service.MLService;
 import com.iocl.safetysystem.service.PredictionService;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/prediction")

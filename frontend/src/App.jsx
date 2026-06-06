@@ -223,6 +223,7 @@ function DashboardPage({
   setSelectedServerDetails,
   setNotification,
 }) {
+  const [showDiskAlert, setShowDiskAlert] = useState(true);
   console.log("Dashboard serverData:", serverData);
 
   const latestServer =
@@ -266,7 +267,7 @@ function DashboardPage({
 
   return (
     <>
-      {diskFailureServer && (
+      {showDiskAlert && diskFailureServer && (
         <div className="fixed top-5 right-5 z-50 w-87.5 bg-slate-900 border border-red-500 rounded-2xl p-4 shadow-xl">
           <h2 className="text-red-400 text-lg font-bold">
             ⚠ Hard Disk Failure
@@ -650,7 +651,7 @@ function RiskPredictionCard() {
             Predicted overload possibility in next 10 minutes.
           </p>
         </div>
-
+    
         <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4">
           <p className="text-slate-400 text-sm">Voltage Surge Risk</p>
           <h3 className="text-3xl font-bold text-red-400 mt-1">High</h3>
