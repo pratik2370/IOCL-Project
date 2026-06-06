@@ -1,7 +1,10 @@
 import PerformanceChart from "./components/PerformanceChart";
 import LiveServers from "./Pages/LiveServers";
 import { useState, useEffect } from "react";
-import { getServerHealth, getPowerStatus } from "./Services/api";
+import {
+  getServerHealth,
+  getPrediction,
+} from "./Services/api";
 import Alerts from "./Pages/Alerts";
 import GaugeCard from "./components/GaugeCard.jsx";
 import HardDiskHealthCard from "./components/HardDiskHealthCard";
@@ -10,6 +13,7 @@ import AlertHistoryTable from "./components/AlertHistoryTable";
 import ServerDetailsModal from "./components/ServerDetailsModal";
 import Reports from "./Pages/Reports";
 import LanDevices from "./Pages/LanDevices";
+import MLPrediction from "./Pages/MLPrediction";
 
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
@@ -70,7 +74,6 @@ function App() {
   });
 
   useEffect(() => {
-    console.log("USE EFFECT RUNNING");
 
     loadData();
 
@@ -82,12 +85,9 @@ function App() {
   }, []);
 
   const loadData = async () => {
-    console.log("LOAD DATA CALLED");
 
     try {
       const serverResponse = await getServerHealth();
-
-      console.log("SERVER RESPONSE:", serverResponse);
 
       setServerData(serverResponse);
 
@@ -111,7 +111,6 @@ function App() {
       console.error("API ERROR:", error);
     }
 
-    console.log(selectedServerDetails);
   };
 
   return (
@@ -197,7 +196,7 @@ px-4 py-3 rounded-xl transition-all duration-300 ${
 
           {activePage === "LAN Devices" && <LanDevices />}
 
-          {activePage === "ML Prediction" && <MLPredictionPage />}
+          {activePage === "ML Prediction" && <MLPrediction />}
 
           {activePage === "Alerts" && <Alerts />}
 
@@ -224,7 +223,6 @@ function DashboardPage({
   setNotification,
 }) {
   const [showDiskAlert, setShowDiskAlert] = useState(true);
-  console.log("Dashboard serverData:", serverData);
 
   const latestServer =
     serverData && serverData.length > 0
@@ -234,9 +232,6 @@ function DashboardPage({
           ram: 0,
           diskUsage: 0,
         };
-
-  console.log("LATEST SERVER:", latestServer);
-  console.log("SERVER DATA =", serverData);
 
   const servers =
     serverData?.map((server) => ({
@@ -254,8 +249,6 @@ function DashboardPage({
             ? "Warning"
             : "Healthy",
     })) || [];
-
-  console.log("SERVERS =", servers);
 
   const faultyServers = servers.filter(
     (server) => server.status === "Critical" || server.status === "Warning",
@@ -302,8 +295,7 @@ function DashboardPage({
             </p>
 
             <p className="text-slate-400 mt-2">
-              Offline AI-based server overload and voltage surge prediction
-              system
+              Offline AI-powered server monitoring, risk prediction and resource forecasting system designed for refinery environments without internet access.
             </p>
           </div>
 
@@ -430,141 +422,56 @@ function DashboardPage({
       </section>
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-6">
-        <InfoBox title="ML Model" value="Isolation Forest + Rule Engine" />
+        <InfoBox
+          title="AI Stack"
+          value="IF + XGBoost | LSTM + XGBoost"
+        />
         <InfoBox title="Deployment" value="Local Edge Server" />
         <InfoBox
           title="Data Source"
-          value="Simulated Telemetry + Local Metrics"
+          value="Monitoring Agents + Local Metrics"
         />
       </section>
     </>
   );
 }
 
-function ServerHealthPage({ serverData }) {
+function RecentAlerts({ alerts }) {
   return (
-    <section className="mt-6">
-      <h1 className="text-3xl font-bold">Server Health</h1>
-      <p className="text-slate-400 mt-2">
-        This page will receive CPU, RAM, disk, and network metrics from backend
-        API.
-      </p>
+    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg w-full">
+      <h2 className="text-xl font-semibold mb-5">Recent Alerts</h2>
 
-      <div className="bg-slate-900 rounded-2xl p-3 min-h-35 border border-slate-800 mt-6">
-        <h2 className="text-xl font-semibold mb-5">Server Resource Usage</h2>
-
-        <div className="space-y-6">
-          {serverData.map((item) => (
-            <div key={item.time} className="bg-slate-800 rounded-xl p-4">
-              <p className="text-sm text-slate-400 mb-3">Time: {item.time}</p>
-
-              <div className="space-y-2">
-                <Progress label="CPU" value={item.cpu} color="bg-cyan-400" />
-                <Progress label="RAM" value={item.ram} color="bg-yellow-400" />
-                <Progress label="NET" value={item.net} color="bg-green-400" />
-                <Progress label="DISK" value={item.disk} color="bg-red-400" />
-              </div>
-            </div>
-          ))}
-        </div>
+      <div className="space-y-3">
+        {alerts.length > 0 ? (
+          alerts.map((alert, index) => (
+            <AlertItem key={index} alert={alert} />
+          ))
+        ) : (
+          <p className="text-slate-400">No active alerts</p>
+        )}
       </div>
-
-      <ApiNote endpoint="GET /api/server-health" />
-    </section>
+    </div>
   );
 }
 
-function MLPredictionPage() {
-  const reasons = [
-    "CPU usage increased continuously for last 25 minutes",
-    "RAM crossed 85%",
-    "Voltage crossed safe threshold of 250V",
-    "Network load is rising compared to previous cycle",
-  ];
-
+function AlertItem({ alert }) {
   return (
-    <section className="mt-6">
-      <h1 className="text-3xl font-bold">ML Prediction</h1>
-      <p className="text-slate-400 mt-2">
-        This page will display prediction results received from the backend ML
-        model.
-      </p>
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 mt-6">
-        <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-2xl p-6">
-          <p className="text-slate-400">Server Crash Risk</p>
-          <h2 className="text-3xl font-bold text-yellow-400 mt-3">Medium</h2>
-          <p className="text-slate-500 mt-3">Confidence: 87%</p>
-        </div>
-
-        <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-6">
-          <p className="text-slate-400">Voltage Surge Risk</p>
-          <h2 className="text-3xl font-bold text-red-400 mt-3">High</h2>
-          <p className="text-slate-500 mt-3">Confidence: 91%</p>
-        </div>
+    <div className="bg-slate-800 rounded-xl p-4 flex justify-between items-center">
+      <div>
+        <p className="font-semibold">{alert.message}</p>
+        <p className="text-xs text-slate-500">{alert.time}</p>
       </div>
 
-      <div className=" bg-slate-900 rounded-2xl p-4 border border-slate-800 mt-6">
-        <h2 className="text-xl font-semibold">Model Output Explanation</h2>
-
-        <p className="text-slate-400 mt-4">
-          Model Used:{" "}
-          <span className="text-cyan-400">Isolation Forest + Rule Engine</span>
-        </p>
-
-        <h3 className="text-lg font-semibold mt-5">Reasons</h3>
-        <ul className="list-disc list-inside text-slate-400 mt-3 space-y-2">
-          {reasons.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-
-        <h3 className="text-lg font-semibold mt-5">Recommended Action</h3>
-        <p className="text-slate-400 mt-2">
-          Reduce non-critical service load and verify UPS input voltage
-          immediately.
-        </p>
-      </div>
-
-      <ApiNote endpoint="GET /api/prediction" />
-    </section>
-  );
-}
-
-function ReportsPage() {
-  const reports = [
-    "Daily Server Health Report",
-    "Voltage Surge Analysis Report",
-    "ML Prediction Summary",
-  ];
-
-  return (
-    <section className="mt-6">
-      <h1 className="text-3xl font-bold">Reports</h1>
-      <p className="text-slate-400 mt-2">
-        Later this page can download PDF or CSV reports from backend.
-      </p>
-
-      <div className="space-y-4 mt-6">
-        {reports.map((report) => (
-          <div
-            key={report}
-            className="bg-slate-900 rounded-2xl p-3 min-h-35 border border-slate-800 flex justify-between items-center"
-          >
-            <div>
-              <h2 className="font-semibold">{report}</h2>
-              <p className="text-sm text-slate-400">Generated today</p>
-            </div>
-
-            <button className="bg-cyan-400 text-slate-950 px-4 py-2 rounded-xl font-semibold">
-              Download
-            </button>
-          </div>
-        ))}
-      </div>
-
-      <ApiNote endpoint="GET /api/reports" />
-    </section>
+      <span
+        className={`px-3 py-1 rounded-full text-xs ${
+          alert.type === "Critical"
+            ? "bg-red-500/20 text-red-400"
+            : "bg-yellow-500/20 text-yellow-400"
+        }`}
+      >
+        {alert.type}
+      </span>
+    </div>
   );
 }
 
@@ -639,65 +546,79 @@ function SettingsPage() {
 }
 
 function RiskPredictionCard() {
-  return (
-    <div className="bg-slate-900 rounded-2xl p-3 min-h-35 border border-slate-800 shadow-lg">
-      <h2 className="text-xl font-semibold mb-5">Risk Prediction</h2>
+  const [prediction, setPrediction] = useState(null);
 
-      <div className="space-y-6">
+  useEffect(() => {
+    loadPrediction();
+  }, []);
+
+  const loadPrediction = async () => {
+    try {
+      const data = await getPrediction();
+      setPrediction(data);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  if (!prediction) {
+    return (
+      <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800">
+        Loading AI prediction...
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg">
+
+      <h2 className="text-xl font-semibold mb-5">
+        Live ML Prediction
+      </h2>
+
+      <div className="text-slate-400 text-sm mb-4 space-y-1">
+        <p>Model 1: Isolation Forest + XGBoost (Risk Prediction)</p>
+
+        <p>Model 2: XGBoost Regressor + LSTM Ensemble (Resource Forecasting)</p>
+
+        <p>Model 3: HDD Failure Prediction (Integration Pending)</p>
+      </div>
+
+      <div className="space-y-4">
+
         <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-2xl p-4">
-          <p className="text-slate-400 text-sm">Server Crash Risk</p>
-          <h3 className="text-3xl font-bold text-yellow-400 mt-1">Medium</h3>
+          <p className="text-slate-400 text-sm">
+            Server Risk Level
+          </p>
+
+          <h3 className="text-3xl font-bold text-yellow-400 mt-1">
+            {prediction.serverRisk}
+          </h3>
+
           <p className="text-sm text-slate-500 mt-2">
-            Predicted overload possibility in next 10 minutes.
+            Confidence: {prediction.serverConfidence}%
           </p>
         </div>
-    
-        <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4">
-          <p className="text-slate-400 text-sm">Voltage Surge Risk</p>
-          <h3 className="text-3xl font-bold text-red-400 mt-1">High</h3>
-          <p className="text-sm text-slate-500 mt-2">
-            Voltage fluctuation detected above safe limit.
+
+        <div className="bg-cyan-500/10 border border-cyan-500/30 rounded-2xl p-4">
+          <p className="text-slate-400 text-sm">
+            Predicted Resource Usage
           </p>
+
+          <h3 className="text-lg font-bold text-cyan-400 mt-1">
+            CPU {prediction.predictedCPU?.toFixed(1)}%
+          </h3>
+
+          <h3 className="text-lg font-bold text-yellow-400 mt-1">
+            RAM {prediction.predictedRAM?.toFixed(1)}%
+          </h3>
+
+          <h3 className="text-lg font-bold text-blue-400 mt-1">
+            Storage {prediction.predictedStorage?.toFixed(1)}%
+          </h3>
         </div>
+
       </div>
-    </div>
-  );
-}
-
-function RecentAlerts({ alerts }) {
-  return (
-    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg w-full">
-      <h2 className="text-xl font-semibold mb-5">Recent Alerts</h2>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {alerts.map((alert, index) => (
-          <AlertItem key={index} alert={alert} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function AlertItem({ alert }) {
-  return (
-    <div className="bg-slate-800 rounded-xl p-4">
-      <div className="flex justify-between items-center mb-2">
-        <span
-          className={`text-xs px-3 py-1 rounded-full border ${
-            alert.type === "Critical"
-              ? "bg-red-500/10 text-red-400 border-red-500/30"
-              : alert.type === "Warning"
-                ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
-                : "bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
-          }`}
-        >
-          {alert.type}
-        </span>
-
-        <span className="text-xs text-slate-500">{alert.time}</span>
-      </div>
-
-      <p className="text-sm text-slate-300">{alert.message}</p>
     </div>
   );
 }
@@ -752,7 +673,7 @@ function Progress({ label, value, color }) {
 
 function InfoBox({ title, value }) {
   return (
-    <div className="bg-slate-900rounded-2xl p-3 min-h-35 border border-slate-800">
+    <div className="bg-slate-900 rounded-2xl p-3 min-h-35 border border-slate-800">
       <p className="text-sm text-slate-400">{title}</p>
       <h3 className="text-lg font-semibold mt-2 text-cyan-400">{value}</h3>
     </div>

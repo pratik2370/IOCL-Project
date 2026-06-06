@@ -46,7 +46,7 @@ function MLPrediction() {
           </div>
 
           <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-5">
-            <p className="text-slate-400">Risk Classification</p>
+            <p className="text-slate-400">Server Risk Level</p>
             <h2 className="text-3xl font-bold text-yellow-400 mt-2">
               {prediction.serverRisk}
             </h2>
@@ -76,11 +76,19 @@ function MLPrediction() {
 
         {/* Model Used */}
         <div className="mt-6">
-          <h3 className="text-xl font-semibold">Models Used</h3>
+          <h3 className="text-xl font-semibold">AI Models Used</h3>
 
-          <p className="text-cyan-400 mt-2">
-            {prediction.modelUsed}
-          </p>
+          <div className="mt-3 space-y-2">
+
+            <p className="text-cyan-400">
+              Model 1: Isolation Forest + XGBoost 
+            </p>
+
+            <p className="text-yellow-400">
+              Model 2: XGBoost Regressor + LSTM Ensemble (Resource Forecasting)
+            </p>
+
+          </div>
         </div>
 
         {/* Reasons */}
