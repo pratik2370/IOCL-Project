@@ -1,3 +1,4 @@
+import indianOilLogo from "./assets/indian-oil-logo.png";
 import PerformanceChart from "./components/PerformanceChart";
 import LiveServers from "./Pages/LiveServers";
 import { useState, useEffect } from "react";
@@ -22,6 +23,8 @@ function App() {
   const [notification, setNotification] = useState(null);
   const [selectedServerDetails, setSelectedServerDetails] = useState(null);
   const [lastUpdated, setLastUpdated] = useState("");
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loggedInEmployee, setLoggedInEmployee] = useState(null);
 
   const menuItems = [
     "Dashboard",
@@ -74,15 +77,18 @@ function App() {
   });
 
   useEffect(() => {
+  if (!isAuthenticated) {
+    return;
+  }
 
+  loadData();
+
+  const interval = setInterval(() => {
     loadData();
+  }, 5000);
 
-    const interval = setInterval(() => {
-      loadData();
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, []);
+  return () => clearInterval(interval);
+}, [isAuthenticated]);
 
   const loadData = async () => {
 
@@ -112,6 +118,18 @@ function App() {
     }
 
   };
+  if (!isAuthenticated) {
+  return (
+    <AuthPage
+      logo={indianOilLogo}
+      onLogin={(employeeData) => {
+        setLoggedInEmployee(employeeData);
+        setIsAuthenticated(true);
+        setActivePage("Dashboard");
+      }}
+    />
+  );
+}
 
   return (
     <>
@@ -168,15 +186,42 @@ px-4 py-3 rounded-xl transition-all duration-300 ${
             ))}
           </nav>
 
-          <div className="mt-auto bg-slate-800 rounded-2xl p-4 border border-slate-700">
-            <p className="text-sm text-slate-400">System Mode</p>
-            <h3 className="text-lg font-semibold text-green-400">
-              Offline Local
-            </h3>
-            <p className="text-xs text-slate-500 mt-1">
-              Running inside secure refinery LAN
-            </p>
-          </div>
+         <div className="mt-auto space-y-4">
+  {sidebarOpen && loggedInEmployee && (
+    <div className="bg-slate-800 rounded-2xl p-4 border border-slate-700">
+      <p className="text-xs text-slate-400">Logged in as</p>
+
+      <h3 className="text-sm font-semibold text-cyan-400 mt-1">
+        {loggedInEmployee.employeeName}
+      </h3>
+
+      <p className="text-xs text-slate-500 mt-1">
+        ID: {loggedInEmployee.employeeId}
+      </p>
+
+      <button
+        onClick={() => {
+          setIsAuthenticated(false);
+          setLoggedInEmployee(null);
+          setActivePage("Dashboard");
+        }}
+        className="mt-3 w-full bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-3 py-2 rounded-xl text-sm font-semibold"
+      >
+        Logout
+      </button>
+    </div>
+  )}
+
+  <div className="bg-slate-800 rounded-2xl p-4 border border-slate-700">
+    <p className="text-sm text-slate-400">System Mode</p>
+    <h3 className="text-lg font-semibold text-green-400">
+      Offline Local
+    </h3>
+    <p className="text-xs text-slate-500 mt-1">
+      Running inside secure refinery LAN
+    </p>
+  </div>
+</div>
         </aside>
 
         <main className="flex-1 p-6 overflow-y-auto">
@@ -210,6 +255,410 @@ px-4 py-3 rounded-xl transition-all duration-300 ${
         />
       </div>
     </>
+  );
+}
+function AuthPage({ onLogin, logo }) {
+  const [formData, setFormData] = useState({
+    employeeName: "",
+    employeeId: "",
+    password: "",
+  });
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+
+    setError("");
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (
+      !formData.employeeName.trim() ||
+      !formData.employeeId.trim() ||
+      !formData.password.trim()
+    ) {
+      setError("Please enter employee name, employee ID and password.");
+      return;
+    }
+
+    if (formData.password.length < 4) {
+      setError("Password must be at least 4 characters.");
+      return;
+    }
+
+    setIsLoading(true);
+
+    setTimeout(() => {
+      onLogin({
+        employeeName: formData.employeeName,
+        employeeId: formData.employeeId,
+      });
+
+      setIsLoading(false);
+    }, 900);
+  };
+
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-slate-950 text-white flex items-center justify-center px-4">
+      <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-orange-950"></div>
+
+      <div className="absolute inset-0 auth-grid opacity-20"></div>
+      <div className="absolute inset-0 auth-scan-line"></div>
+
+      <div className="absolute top-10 left-10 w-60 h-60 bg-orange-500/20 rounded-full blur-3xl animate-pulse"></div>
+      <div className="absolute bottom-10 right-10 w-72 h-72 bg-cyan-500/20 rounded-full blur-3xl animate-pulse"></div>
+      <div className="absolute top-1/3 right-1/4 w-48 h-48 bg-red-500/10 rounded-full blur-3xl animate-pulse"></div>
+
+      <FloatingParticle className="top-[14%] left-[18%]" color="bg-orange-400" />
+      <FloatingParticle className="top-[24%] right-[18%]" color="bg-cyan-400" />
+      <FloatingParticle className="bottom-[20%] left-[25%]" color="bg-green-400" />
+      <FloatingParticle className="bottom-[28%] right-[12%]" color="bg-red-400" />
+      <FloatingParticle className="top-[60%] left-[8%]" color="bg-yellow-400" />
+
+      <div className="absolute top-8 right-8 hidden lg:flex items-center gap-3 bg-slate-900/70 border border-green-500/30 backdrop-blur-xl rounded-2xl px-4 py-3 shadow-lg">
+        <span className="relative flex h-3 w-3">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-3 w-3 bg-green-400"></span>
+        </span>
+
+        <p className="text-sm text-green-400 font-semibold">
+          Secure Local Access
+        </p>
+      </div>
+
+      <div className="relative z-10 w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+        <div className="hidden lg:block">
+          <div className="relative bg-slate-900/60 border border-slate-700/70 backdrop-blur-xl rounded-3xl p-8 shadow-2xl overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-400/5 to-transparent animate-[authShine_5s_linear_infinite]"></div>
+
+            <div className="relative z-10">
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-red-500 rounded-2xl flex items-center justify-center text-3xl font-black shadow-lg shadow-orange-500/30 animate-[authFloat_4s_ease-in-out_infinite]">
+                  R
+                </div>
+
+                <div>
+                  <h1 className="text-4xl font-bold">RefineryShield AI</h1>
+                  <p className="text-slate-400 mt-1">
+                    Secure refinery monitoring dashboard
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-8 grid grid-cols-3 gap-3">
+                <AuthMiniCard title="Mode" value="Offline" color="text-green-400" />
+                <AuthMiniCard title="Access" value="Protected" color="text-cyan-400" />
+                <AuthMiniCard title="Risk" value="AI Based" color="text-orange-400" />
+              </div>
+
+              <div className="mt-8 space-y-5">
+                <AuthFeature
+                  icon="🛡️"
+                  title="Employee Authentication"
+                  description="Access is protected using employee name, employee ID and password."
+                />
+
+                <AuthFeature
+                  icon="🧠"
+                  title="AI Safety Intelligence"
+                  description="Designed for overload prediction, disk health monitoring and resource risk alerts."
+                />
+
+                <AuthFeature
+                  icon="📡"
+                  title="Secure Refinery LAN"
+                  description="Frontend connects to backend services inside a controlled refinery network."
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative bg-slate-900/75 border border-slate-700/80 backdrop-blur-2xl rounded-3xl p-6 md:p-8 shadow-2xl shadow-black/40 overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-r from-orange-500/10 via-transparent to-cyan-500/10"></div>
+          <div className="absolute -inset-[1px] rounded-3xl auth-border-glow pointer-events-none"></div>
+
+          <div className="relative z-10">
+            <div className="flex flex-col items-center">
+              <div className="relative w-32 h-32 mb-5 [perspective:1000px]">
+                <div className="absolute inset-0 rounded-full border border-orange-400/40 animate-[authRingRotate_8s_linear_infinite]"></div>
+                <div className="absolute inset-3 rounded-full border border-cyan-400/30 animate-[authRingReverse_10s_linear_infinite]"></div>
+                <div className="absolute inset-6 rounded-full border border-white/10"></div>
+
+                <div className="w-full h-full rounded-full animate-[authLogoSpin_6s_linear_infinite] [transform-style:preserve-3d] flex items-center justify-center">
+  <img
+    src={logo}
+    alt="Indian Oil Logo"
+    className="w-24 h-24 object-contain drop-shadow-[0_0_25px_rgba(249,115,22,0.65)]"
+  />
+</div>
+
+                <div className="absolute inset-0 rounded-full bg-orange-400/20 blur-2xl -z-10 animate-pulse"></div>
+              </div>
+
+              <h2 className="text-3xl font-bold text-center">
+                Employee Authentication
+              </h2>
+
+              <p className="text-slate-400 text-center mt-2 max-w-md">
+                Enter your credentials to access the RefineryShield AI dashboard.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+              <AuthInput
+                label="Employee Name"
+                name="employeeName"
+                placeholder="Enter employee full name"
+                value={formData.employeeName}
+                onChange={handleChange}
+                icon="👤"
+              />
+
+              <AuthInput
+                label="Employee ID"
+                name="employeeId"
+                placeholder="Example: IOCL-EMP-1024"
+                value={formData.employeeId}
+                onChange={handleChange}
+                icon="🪪"
+              />
+
+              <div>
+                <label className="block text-sm text-slate-300 mb-2">
+                  Password
+                </label>
+
+                <div className="relative group">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-orange-400 transition">
+                    🔒
+                  </span>
+
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    placeholder="Enter password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    className="w-full bg-slate-950/80 border border-slate-700 rounded-2xl pl-12 pr-24 py-3 outline-none focus:border-orange-400 transition"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-cyan-400 hover:text-cyan-300"
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+              </div>
+
+              {error && (
+                <div className="bg-red-500/10 border border-red-500/40 text-red-400 rounded-2xl px-4 py-3 text-sm">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className={`w-full rounded-2xl py-3 font-bold shadow-lg shadow-orange-500/20 transition transform ${
+                  isLoading
+                    ? "bg-slate-700 text-slate-400 cursor-not-allowed"
+                    : "bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-400 hover:to-red-400 text-white hover:-translate-y-0.5"
+                }`}
+              >
+                {isLoading ? "Authenticating..." : "Access Dashboard"}
+              </button>
+
+              <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
+                <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+                Protected access for refinery monitoring prototype
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <style>
+        {`
+          .auth-grid {
+            background-image:
+              linear-gradient(rgba(34, 211, 238, 0.12) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(34, 211, 238, 0.12) 1px, transparent 1px);
+            background-size: 60px 60px;
+            animation: authGridMove 18s linear infinite;
+          }
+
+          .auth-scan-line {
+            background: linear-gradient(
+              to bottom,
+              transparent,
+              rgba(34, 211, 238, 0.08),
+              transparent
+            );
+            height: 220px;
+            animation: authScanMove 7s ease-in-out infinite;
+          }
+
+          .auth-border-glow {
+            background: linear-gradient(
+              120deg,
+              rgba(249, 115, 22, 0.45),
+              rgba(34, 211, 238, 0.15),
+              rgba(239, 68, 68, 0.35)
+            );
+            opacity: 0.35;
+            filter: blur(18px);
+          }
+
+          @keyframes authLogoSpin {
+            0% {
+              transform: rotateY(0deg) rotateX(8deg);
+            }
+            50% {
+              transform: rotateY(180deg) rotateX(-8deg);
+            }
+            100% {
+              transform: rotateY(360deg) rotateX(8deg);
+            }
+          }
+
+          @keyframes authGridMove {
+            0% {
+              background-position: 0 0;
+            }
+            100% {
+              background-position: 120px 120px;
+            }
+          }
+
+          @keyframes authScanMove {
+            0% {
+              transform: translateY(-260px);
+            }
+            50% {
+              transform: translateY(100vh);
+            }
+            100% {
+              transform: translateY(-260px);
+            }
+          }
+
+          @keyframes authRingRotate {
+            0% {
+              transform: rotate(0deg) scale(1);
+            }
+            100% {
+              transform: rotate(360deg) scale(1.04);
+            }
+          }
+
+          @keyframes authRingReverse {
+            0% {
+              transform: rotate(360deg) scale(1.02);
+            }
+            100% {
+              transform: rotate(0deg) scale(1);
+            }
+          }
+
+          @keyframes authShine {
+            0% {
+              transform: translateX(-100%);
+            }
+            100% {
+              transform: translateX(100%);
+            }
+          }
+
+          @keyframes authFloat {
+            0%, 100% {
+              transform: translateY(0);
+            }
+            50% {
+              transform: translateY(-8px);
+            }
+          }
+
+          @keyframes authParticleFloat {
+            0%, 100% {
+              transform: translateY(0) scale(1);
+              opacity: 0.5;
+            }
+            50% {
+              transform: translateY(-20px) scale(1.2);
+              opacity: 1;
+            }
+          }
+        `}
+      </style>
+    </div>
+  );
+}
+
+function AuthInput({ label, name, placeholder, value, onChange, icon }) {
+  return (
+    <div>
+      <label className="block text-sm text-slate-300 mb-2">{label}</label>
+
+      <div className="relative group">
+        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-orange-400 transition">
+          {icon}
+        </span>
+
+        <input
+          type="text"
+          name={name}
+          placeholder={placeholder}
+          value={value}
+          onChange={onChange}
+          className="w-full bg-slate-950/80 border border-slate-700 rounded-2xl pl-12 pr-4 py-3 outline-none focus:border-orange-400 transition"
+        />
+      </div>
+    </div>
+  );
+}
+
+function AuthFeature({ icon, title, description }) {
+  return (
+    <div className="bg-slate-950/70 border border-slate-700 rounded-2xl p-4 hover:border-cyan-500/40 transition hover:-translate-y-1">
+      <div className="flex items-start gap-3">
+        <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center">
+          {icon}
+        </div>
+
+        <div>
+          <h3 className="font-semibold text-cyan-400">{title}</h3>
+          <p className="text-sm text-slate-400 mt-1">{description}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AuthMiniCard({ title, value, color }) {
+  return (
+    <div className="bg-slate-950/70 border border-slate-700 rounded-2xl p-3">
+      <p className="text-xs text-slate-500">{title}</p>
+      <h3 className={`text-sm font-bold mt-1 ${color}`}>{value}</h3>
+    </div>
+  );
+}
+
+function FloatingParticle({ className, color }) {
+  return (
+    <div
+      className={`absolute ${className} w-3 h-3 rounded-full ${color} shadow-lg animate-[authParticleFloat_5s_ease-in-out_infinite]`}
+    ></div>
   );
 }
 
