@@ -12,6 +12,11 @@ public class Employee {
 
     private String name;
 
+    @Column(name = "employee_id", unique = true)
+    private String employeeId;
+
+    private String password;
+
     private String department;
 
     private String role;
@@ -23,12 +28,16 @@ public class Employee {
 
     public Employee(Long id,
                     String name,
+                    String employeeId,
+                    String password,
                     String department,
                     String role,
                     String email) {
 
         this.id = id;
         this.name = name;
+        this.employeeId = employeeId;
+        this.password = password;
         this.department = department;
         this.role = role;
         this.email = email;
@@ -48,6 +57,22 @@ public class Employee {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getEmployeeId() {
+        return employeeId;
+    }
+
+    public void setEmployeeId(String employeeId) {
+        this.employeeId = employeeId;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 
     public String getDepartment() {
