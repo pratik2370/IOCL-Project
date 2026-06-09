@@ -254,6 +254,34 @@ function ServerHealthCard({ server, setSelectedServer }) {
             status={server.diskHealth}
             danger={server.diskHealth !== "Healthy"}
           />
+
+          <MiniMetric
+            label="Temperature"
+            value={`${server.temperature}°C`}
+            status="Info"
+            danger={false}
+          />
+
+          <MiniMetric
+            label="Pending Sectors"
+            value={server.pendingSectors}
+            status="Info"
+            danger={false}
+          />
+
+          <MiniMetric
+            label="Reallocated"
+            value={server.reallocatedSectors}
+            status="Info"
+            danger={false}
+          />
+
+          <MiniMetric
+            label="Power Hours"
+            value={server.powerOnHours}
+            status="Info"
+            danger={false}
+          />
         </div>
       </div>
 

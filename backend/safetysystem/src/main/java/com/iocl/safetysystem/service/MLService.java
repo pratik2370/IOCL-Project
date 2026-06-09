@@ -1,10 +1,10 @@
 package com.iocl.safetysystem.service;
 
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
-
 import java.util.HashMap;
 import java.util.Map;
+
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 
 @Service
 public class MLService {
@@ -31,6 +31,71 @@ public class MLService {
                         agentUrl,
                         Map.class
                 );
+
+        Map<String, Object> hddRequest =
+        new HashMap<>();
+
+hddRequest.put(
+        "Raw_Read_Error_Rate",
+        ((Number) agentData.get("readErrorRate")).doubleValue()
+);
+
+hddRequest.put(
+        "Start_Stop_Count",
+        ((Number) agentData.get("startStopCount")).doubleValue()
+);
+
+hddRequest.put(
+        "Reallocated_Sector_Count",
+        ((Number) agentData.get("reallocatedSectors")).doubleValue()
+);
+
+hddRequest.put(
+        "Seek_Error_Rate",
+        ((Number) agentData.get("seekErrorRate")).doubleValue()
+);
+
+hddRequest.put(
+        "Power_On_Hours",
+        ((Number) agentData.get("powerOnHours")).doubleValue()
+);
+
+hddRequest.put(
+        "Power_Cycle_Count",
+        ((Number) agentData.get("powerCycleCount")).doubleValue()
+);
+
+hddRequest.put(
+        "Reported_Uncorrectable_Errors",
+        ((Number) agentData.get("offlineUncorrectable")).doubleValue()
+);
+
+hddRequest.put(
+        "Command_Timeout",
+        ((Number) agentData.get("commandTimeout")).doubleValue()
+);
+
+hddRequest.put(
+        "Airflow_Temperature",
+        ((Number) agentData.get("temperature")).doubleValue()
+);
+
+hddRequest.put(
+        "Current_Pending_Sector_Count",
+        ((Number) agentData.get("pendingSectors")).doubleValue()
+);
+
+hddRequest.put(
+        "UDMA_CRC_Error_Count",
+        ((Number) agentData.get("udmaCrcErrors")).doubleValue()
+);
+
+Map<String, Object> hddResponse =
+        restTemplate.postForObject(
+                "http://localhost:5000/predict/hdd-failure",
+                hddRequest,
+                Map.class
+        );
 
         String mlUrl =
                 "http://localhost:5000/predict/server-risk";
@@ -135,12 +200,12 @@ public class MLService {
 
         response.put("serverRisk", serverRisk);
         response.put("serverConfidence", confidence);
+        response.put("hddStatus",hddResponse.get("status"));
 
-        response.put(
-                "modelUsed",
-                "Isolation Forest + XGBoost"
-        );
-
+        response.put("hddPrediction",hddResponse.get("prediction"));
+        response.put("hddAnomalyScore",hddResponse.get("anomaly_score"));
+        response.put("modelUsed","Isolation Forest + XGBoost");
+        
         response.put(
                 "recommendation",
                 prediction == 1

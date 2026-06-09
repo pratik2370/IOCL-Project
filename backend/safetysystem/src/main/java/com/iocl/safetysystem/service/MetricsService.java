@@ -41,10 +41,15 @@ public class MetricsService {
                             - disk.getFreeSpace())
                             / disk.getTotalSpace()) * 100;
 
-            String health =
-                    diskUsage > 90
-                            ? "Warning"
-                            : "Healthy";
+            String health;
+
+            if (diskUsage > 95) {
+                health = "Critical";
+            } else if (diskUsage > 85) {
+                health = "Warning";
+            } else {
+                health = "Healthy";
+            }
 
             String ip = "Unknown";
 
@@ -76,12 +81,23 @@ return new ServerMetrics(
     Math.round(cpu),
     Math.round(ram),
     Math.round(diskUsage),
-    45,             // networkUsage
-    health,         // diskHealth
-    "RAID 5",       // raidType
-    "None"          // faultyDisk
-);
+    45,
+    health,
+    "RAID 5",
+    health.equals("Critical")
+            ? "Disk-2"
+            : "None",
 
+    35,      // temperature
+    12000,   // powerOnHours
+    2,       // reallocatedSectors
+    0,       // pendingSectors
+    0,       // offlineUncorrectable
+    1,       // readErrorRate
+    0,       // seekErrorRate
+    0,       // spinRetryCount
+    0        // udmaCrcErrors
+);
         } catch (Exception e) {
             e.printStackTrace();
         }

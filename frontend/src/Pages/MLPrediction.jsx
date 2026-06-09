@@ -5,8 +5,14 @@ function MLPrediction() {
   const [prediction, setPrediction] = useState(null);
 
   useEffect(() => {
+  loadPrediction();
+
+  const interval = setInterval(() => {
     loadPrediction();
-  }, []);
+  }, 5000);
+
+  return () => clearInterval(interval);
+}, []);
 
   const loadPrediction = async () => {
     try {
@@ -52,20 +58,52 @@ function MLPrediction() {
             </h2>
           </div>
 
-          <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-5">
-            <p className="text-slate-400">System Status</p>
-            <h2 className="text-3xl font-bold text-green-400 mt-2">
-              {isHighRisk ? "ATTENTION" : "HEALTHY"}
-            </h2>
-          </div>
+        <div
+          className={`rounded-xl p-5 border ${
+            prediction.serverRisk === "HIGH" ||
+            prediction.hddStatus !== "Healthy"
+              ? "bg-yellow-500/10 border-yellow-500/30"
+              : "bg-green-500/10 border-green-500/30"
+            }`}
+          >
+          <p className="text-slate-400">System Status</p>
+
+          <h2
+            className={`text-3xl font-bold mt-2 ${
+              prediction.serverRisk === "HIGH" ||
+              prediction.hddStatus !== "Healthy"
+                ? "text-yellow-400"
+                : "text-green-400"
+              }`}
+            >
+            {prediction.serverRisk === "HIGH" ||
+            prediction.hddStatus !== "Healthy"
+              ? "ATTENTION"
+              : "NORMAL"}
+          </h2>
+        </div>
 
         </div>
 
         {/* Current Risk */}
-        <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-5">
+        <div className="grid md:grid-cols-2 gap-4">
+
+        <div
+          className={`rounded-xl p-5 border ${
+            prediction.serverRisk === "HIGH"
+              ? "bg-yellow-500/10 border-yellow-500/30"
+              : "bg-green-500/10 border-green-500/30"
+            }`}
+          >
           <p className="text-slate-400">Server Overload Risk</p>
 
-          <h2 className="text-4xl font-bold text-yellow-400 mt-2">
+          <h2
+            className={`text-4xl font-bold mt-2 ${
+              prediction.serverRisk === "HIGH"
+              ? "text-yellow-400"
+              : "text-green-400"
+            }`}
+          >
             {prediction.serverRisk}
           </h2>
 
@@ -73,6 +111,36 @@ function MLPrediction() {
             Confidence: {prediction.serverConfidence}%
           </p>
         </div>
+
+        <div
+          className={`rounded-xl p-5 border ${
+            prediction.hddStatus === "Healthy"
+              ? "bg-green-500/10 border-green-500/30"
+              : "bg-red-500/10 border-red-500/30"
+            }`}
+          >
+          <p className="text-slate-400">
+            Hard Disk Failure Risk
+          </p>
+
+          <h2
+            className={`text-4xl font-bold mt-2 ${
+              prediction.hddStatus === "Healthy"
+                ? "text-green-400"
+                : "text-red-400"
+              }`}
+          >
+            {prediction.hddStatus}
+          </h2>
+
+          <p className="text-slate-500 mt-2">
+            {prediction.hddPrediction === 1
+              ? "Failure Risk Detected"
+              : "No Failure Indicators"}
+          </p>
+        </div>
+
+      </div>
 
         {/* Model Used */}
         <div className="mt-6">
@@ -86,6 +154,10 @@ function MLPrediction() {
 
             <p className="text-yellow-400">
               Model 2: XGBoost Regressor + LSTM Ensemble (Resource Forecasting)
+            </p>
+
+            <p className="text-green-400">
+              Model 3: Isolation Forest + XGBoost (HDD Failure Prediction)
             </p>
 
           </div>
@@ -158,23 +230,38 @@ function MLPrediction() {
           <div className="grid md:grid-cols-3 gap-4">
 
             <div className="bg-slate-800 rounded-xl p-4">
-              <p className="text-slate-400">Risk Level</p>
-              <h3 className="text-yellow-400 text-2xl font-bold">
+              <p className="text-slate-400">Server Risk</p>
+
+              <h3
+                className={`text-2xl font-bold ${
+                  prediction.serverRisk === "HIGH"
+                    ? "text-yellow-400"
+                    : "text-green-400"
+                }`}
+              >
                 {prediction.serverRisk}
               </h3>
             </div>
 
             <div className="bg-slate-800 rounded-xl p-4">
-              <p className="text-slate-400">Confidence</p>
-              <h3 className="text-cyan-400 text-2xl font-bold">
-                {prediction.serverConfidence}%
+              <p className="text-slate-400">HDD Health</p>
+
+              <h3
+                className={`text-2xl font-bold ${
+                  prediction.hddStatus === "Healthy"
+                    ? "text-green-400"
+                    : "text-red-400"
+                }`}
+              >
+                {prediction.hddStatus}
               </h3>
             </div>
 
-            <div className="bg-slate-800 rounded-xl p-4">
-              <p className="text-slate-400">Status</p>
-              <h3 className="text-green-400 text-2xl font-bold">
-                {isHighRisk ? "Alert" : "Normal"}
+             <div className="bg-slate-800 rounded-xl p-4">
+              <p className="text-slate-400">Confidence</p>
+
+              <h3 className="text-cyan-400 text-2xl font-bold">
+                {prediction.serverConfidence}%
               </h3>
             </div>
 

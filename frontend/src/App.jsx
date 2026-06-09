@@ -998,8 +998,14 @@ function RiskPredictionCard() {
   const [prediction, setPrediction] = useState(null);
 
   useEffect(() => {
+  loadPrediction();
+
+  const interval = setInterval(() => {
     loadPrediction();
-  }, []);
+  }, 5000);
+
+  return () => clearInterval(interval);
+}, []);
 
   const loadPrediction = async () => {
     try {
@@ -1030,12 +1036,12 @@ function RiskPredictionCard() {
 
         <p>Model 2: XGBoost Regressor + LSTM Ensemble (Resource Forecasting)</p>
 
-        <p>Model 3: HDD Failure Prediction (Integration Pending)</p>
+        <p>Model 3: Isolation Forest + XGBoost (HDD Failure Prediction)</p>
       </div>
 
       <div className="space-y-4">
 
-        <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-2xl p-4">
+        <div className="bg-cyan-500/10 border border-cyan-500/30 rounded-2xl p-4">
           <p className="text-slate-400 text-sm">
             Server Risk Level
           </p>
@@ -1067,6 +1073,27 @@ function RiskPredictionCard() {
           </h3>
         </div>
 
+        <div className="bg-cyan-500/10 border border-cyan-500/30 rounded-2xl p-4">
+          <p className="text-slate-400 text-sm">
+            Hard Disk Failure Risk
+          </p>
+
+          <h3
+            className={`text-3xl font-bold mt-1 ${
+            prediction.hddStatus === "Healthy"
+              ? "text-green-400"
+              : "text-red-400"
+            }`}
+          >
+            {prediction.hddStatus}
+          </h3>
+
+          <p className="text-sm text-slate-500 mt-2">
+            Prediction: {prediction.hddPrediction === 1
+              ? "Failure Risk Detected"
+              : "No Failure Indicators"}
+          </p>
+        </div>
       </div>
     </div>
   );
