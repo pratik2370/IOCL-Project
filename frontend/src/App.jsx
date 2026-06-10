@@ -23,6 +23,7 @@ function App() {
   const [notification, setNotification] = useState(null);
   const [selectedServerDetails, setSelectedServerDetails] = useState(null);
   const [lastUpdated, setLastUpdated] = useState("");
+  const [currentDateTime, setCurrentDateTime] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loggedInEmployee, setLoggedInEmployee] = useState(null);
 
@@ -76,7 +77,7 @@ function App() {
     }
   });
 
-  useEffect(() => {
+useEffect(() => {
   if (!isAuthenticated) {
     return;
   }
@@ -90,34 +91,56 @@ function App() {
   return () => clearInterval(interval);
 }, [isAuthenticated]);
 
-  const loadData = async () => {
+useEffect(() => {
+  const updateDateTime = () => {
+    const now = new Date();
 
-    try {
-      const serverResponse = await getServerHealth();
+    const formattedDateTime = now.toLocaleString("en-IN", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
 
-      setServerData(serverResponse);
-
-      setLastUpdated(new Date().toLocaleTimeString());
-
-      const criticalServer = serverResponse.find(
-        (server) => server.cpu > 90 || server.ram > 85,
-      );
-
-      if (criticalServer) {
-        setNotification({
-          title: "Critical Alert",
-          message: `${criticalServer.serverName} overloaded`,
-        });
-
-        setTimeout(() => {
-          setNotification(null);
-        }, 5000);
-      }
-    } catch (error) {
-      console.error("API ERROR:", error);
-    }
-
+    setCurrentDateTime(formattedDateTime);
   };
+
+  updateDateTime();
+
+  const timer = setInterval(updateDateTime, 1000);
+
+  return () => clearInterval(timer);
+}, []);
+
+const loadData = async () => {
+  try {
+    const serverResponse = await getServerHealth();
+
+    setServerData(serverResponse);
+
+    setLastUpdated(new Date().toLocaleTimeString());
+
+    const criticalServer = serverResponse.find(
+      (server) => server.cpu > 90 || server.ram > 85,
+    );
+
+    if (criticalServer) {
+      setNotification({
+        title: "Critical Alert",
+        message: `${criticalServer.serverName} overloaded`,
+      });
+
+      setTimeout(() => {
+        setNotification(null);
+      }, 5000);
+    }
+  } catch (error) {
+    console.error("API ERROR:", error);
+  }
+};
   if (!isAuthenticated) {
   return (
     <AuthPage
@@ -133,6 +156,7 @@ function App() {
 
   return (
     <>
+     <TickerStyles />
       {notification && (
         <div className="fixed top-5 right-5 z-50 bg-red-500 text-white p-4 rounded-xl shadow-xl animate-bounce">
           <h3 className="font-bold">{notification.title}</h3>
@@ -224,31 +248,53 @@ px-4 py-3 rounded-xl transition-all duration-300 ${
 </div>
         </aside>
 
-        <main className="flex-1 p-6 overflow-y-auto">
-          {activePage === "Dashboard" && (
-            <DashboardPage
-              serverData={serverData}
-              alerts={alerts}
-              selectedServer={selectedServer}
-              setSelectedServer={setSelectedServer}
-              lastUpdated={lastUpdated}
-              setSelectedServerDetails={setSelectedServerDetails}
-              setNotification={setNotification}
-            />
-          )}
+  <main className="flex-1 overflow-y-auto">
+  <div className="sticky top-0 z-40 bg-gradient-to-r from-orange-600 via-slate-900 to-cyan-600 border-b border-cyan-400/30 overflow-hidden shadow-lg">
+    <div className="whitespace-nowrap animate-[tickerMove_22s_linear_infinite] py-2 text-sm md:text-base font-semibold tracking-wide">
+      <span className="mx-10 text-white">
+        🛢️ Indian Oil Corporation Limited
+      </span>
 
-          {activePage === "Live Servers" && <LiveServers />}
+      <span className="mx-10 text-cyan-100">
+        Guwahati Refinery Server Monitoring System
+      </span>
 
-          {activePage === "LAN Devices" && <LanDevices />}
+      <span className="mx-10 text-yellow-100">
+        Today: {currentDateTime}
+      </span>
 
-          {activePage === "ML Prediction" && <MLPrediction />}
+      <span className="mx-10 text-green-100">
+        Secure Offline LAN Monitoring Active
+      </span>
+    </div>
+  </div>
 
-          {activePage === "Alerts" && <Alerts />}
+  <div className="p-6">
+    {activePage === "Dashboard" && (
+      <DashboardPage
+        serverData={serverData}
+        alerts={alerts}
+        selectedServer={selectedServer}
+        setSelectedServer={setSelectedServer}
+        lastUpdated={lastUpdated}
+        setSelectedServerDetails={setSelectedServerDetails}
+        setNotification={setNotification}
+      />
+    )}
 
-          {activePage === "Reports" && <Reports />}
+    {activePage === "Live Servers" && <LiveServers />}
 
-          {activePage === "Settings" && <SettingsPage />}
-        </main>
+    {activePage === "LAN Devices" && <LanDevices />}
+
+    {activePage === "ML Prediction" && <MLPrediction />}
+
+    {activePage === "Alerts" && <Alerts />}
+
+    {activePage === "Reports" && <Reports />}
+
+    {activePage === "Settings" && <SettingsPage />}
+  </div>
+</main>
         <ServerDetailsModal
           server={selectedServerDetails}
           onClose={() => setSelectedServerDetails(null)}
@@ -932,9 +978,25 @@ function SettingsPage() {
     networkThreshold: 80,
   });
 
+  const [newServer, setNewServer] = useState({
+    serverName: "",
+    ipAddress: "",
+    serverType: "RAID5",
+    adminPassword: "",
+  });
+
+  const [registeredServers, setRegisteredServers] = useState([]);
+
   const handleChange = (e) => {
     setSettings({
       ...settings,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleServerChange = (e) => {
+    setNewServer({
+      ...newServer,
       [e.target.name]: e.target.value,
     });
   };
@@ -943,56 +1005,221 @@ function SettingsPage() {
     alert("Frontend settings saved. Later this will be sent to backend API.");
   };
 
+  const handleAddServer = (e) => {
+    e.preventDefault();
+
+    if (
+      !newServer.serverName.trim() ||
+      !newServer.ipAddress.trim() ||
+      !newServer.adminPassword.trim()
+    ) {
+      alert("Please enter server name, IP address and admin password.");
+      return;
+    }
+
+    const serverData = {
+      id: Date.now(),
+      serverName: newServer.serverName,
+      ipAddress: newServer.ipAddress,
+      serverType: newServer.serverType,
+      adminPassword: newServer.adminPassword,
+    };
+
+    setRegisteredServers([serverData, ...registeredServers]);
+
+    setNewServer({
+      serverName: "",
+      ipAddress: "",
+      serverType: "RAID5",
+      adminPassword: "",
+    });
+
+    alert("Server registered successfully.");
+  };
+
   return (
     <section className="mt-6">
       <h1 className="text-3xl font-bold">Settings</h1>
+
       <p className="text-slate-400 mt-2">
-        Configure threshold values for alert and prediction logic.
+        Configure threshold values, register new servers, and manage system
+        access settings.
       </p>
 
-      <div className="bg-slate-900 rounded-2xl p-4 border border-slate-800 mt-6 max-w-2xl">
-        <div className="space-y-5">
-          <InputField
-            label="CPU Threshold (%)"
-            name="cpuThreshold"
-            value={settings.cpuThreshold}
-            onChange={handleChange}
-          />
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-6">
+        <div className="bg-slate-900 rounded-2xl p-4 border border-slate-800">
+          <h2 className="text-xl font-semibold mb-4">
+            Alert Threshold Configuration
+          </h2>
 
-          <InputField
-            label="RAM Threshold (%)"
-            name="ramThreshold"
-            value={settings.ramThreshold}
-            onChange={handleChange}
-          />
+          <div className="space-y-5">
+            <InputField
+              label="CPU Threshold (%)"
+              name="cpuThreshold"
+              value={settings.cpuThreshold}
+              onChange={handleChange}
+            />
 
-          <InputField
-            label="Voltage Threshold (V)"
-            name="voltageThreshold"
-            value={settings.voltageThreshold}
-            onChange={handleChange}
-          />
+            <InputField
+              label="RAM Threshold (%)"
+              name="ramThreshold"
+              value={settings.ramThreshold}
+              onChange={handleChange}
+            />
 
-          <InputField
-            label="Network Threshold (%)"
-            name="networkThreshold"
-            value={settings.networkThreshold}
-            onChange={handleChange}
-          />
+            <InputField
+              label="Voltage Threshold (V)"
+              name="voltageThreshold"
+              value={settings.voltageThreshold}
+              onChange={handleChange}
+            />
 
-          <button
-            onClick={handleSave}
-            className="bg-cyan-400 text-slate-950 px-5 py-3 rounded-xl font-semibold"
-          >
-            Save Settings
-          </button>
+            <InputField
+              label="Network Threshold (%)"
+              name="networkThreshold"
+              value={settings.networkThreshold}
+              onChange={handleChange}
+            />
+
+            <button
+              onClick={handleSave}
+              className="bg-cyan-400 hover:bg-cyan-300 text-slate-950 px-5 py-3 rounded-xl font-semibold transition"
+            >
+              Save Settings
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-slate-900 rounded-2xl p-4 border border-slate-800">
+          <h2 className="text-xl font-semibold mb-4">Register New Server</h2>
+
+          <p className="text-sm text-slate-400 mb-5">
+            Add a new server by entering its name, IP address, storage type and
+            admin password for protected access.
+          </p>
+
+          <form onSubmit={handleAddServer} className="space-y-5">
+            <div>
+              <label className="block text-sm text-slate-400 mb-2">
+                Server Name
+              </label>
+
+              <input
+                type="text"
+                name="serverName"
+                value={newServer.serverName}
+                onChange={handleServerChange}
+                placeholder="Example: SERVER-05"
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm text-slate-400 mb-2">
+                Server IP Address
+              </label>
+
+              <input
+                type="text"
+                name="ipAddress"
+                value={newServer.ipAddress}
+                onChange={handleServerChange}
+                placeholder="Example: 192.168.1.105"
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm text-slate-400 mb-2">
+                Server Type
+              </label>
+
+              <select
+                name="serverType"
+                value={newServer.serverType}
+                onChange={handleServerChange}
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 outline-none focus:border-cyan-400"
+              >
+                <option value="RAID5">RAID5</option>
+                <option value="RAID6">RAID6</option>
+                <option value="RAID10">RAID10</option>
+                <option value="Standalone">Standalone</option>
+                <option value="Database Server">Database Server</option>
+                <option value="Application Server">Application Server</option>
+                <option value="Backup Server">Backup Server</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm text-slate-400 mb-2">
+                Admin Password
+              </label>
+
+              <input
+                type="password"
+                name="adminPassword"
+                value={newServer.adminPassword}
+                onChange={handleServerChange}
+                placeholder="Set admin password"
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 px-5 py-3 rounded-xl font-semibold transition"
+            >
+              Add Server
+            </button>
+          </form>
         </div>
       </div>
 
-      <ApiNote endpoint="POST /api/settings/thresholds" />
+      <div className="bg-slate-900 rounded-2xl p-4 border border-slate-800 mt-6">
+        <h2 className="text-xl font-semibold mb-4">Registered Servers</h2>
+
+        {registeredServers.length === 0 ? (
+          <p className="text-slate-400 text-sm">
+            No new servers registered yet.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {registeredServers.map((server) => (
+              <div
+                key={server.id}
+                className="bg-slate-800 border border-slate-700 rounded-2xl p-4"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-lg font-semibold">
+                    {server.serverName}
+                  </h3>
+
+                  <span className="text-xs bg-cyan-400/10 text-cyan-400 border border-cyan-400/30 px-3 py-1 rounded-full">
+                    {server.serverType}
+                  </span>
+                </div>
+
+                <p className="text-sm text-slate-400 mt-3">IP Address</p>
+                <p className="text-cyan-400 font-semibold">
+                  {server.ipAddress}
+                </p>
+
+                <p className="text-sm text-slate-400 mt-3">Access</p>
+                <p className="text-green-400 text-sm font-semibold">
+                  Admin password configured
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <ApiNote endpoint="POST /api/settings/thresholds | POST /api/servers/register" />
     </section>
   );
 }
+
+ 
 
 function RiskPredictionCard() {
   const [prediction, setPrediction] = useState(null);
@@ -1181,5 +1408,20 @@ function ApiNote({ endpoint }) {
     </div>
   );
 }
-
+function TickerStyles() {
+  return (
+    <style>
+      {`
+        @keyframes tickerMove {
+          0% {
+            transform: translateX(100%);
+          }
+          100% {
+            transform: translateX(-100%);
+          }
+        }
+      `}
+    </style>
+  );
+}
 export default App;
