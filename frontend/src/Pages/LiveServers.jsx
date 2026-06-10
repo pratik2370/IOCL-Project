@@ -14,11 +14,17 @@ function LiveServers() {
 
   useEffect(() => {
     loadServers();
+
+    const interval = setInterval(() => {
+      loadServers();
+    }, 5000);
+
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
     const faultyServer = liveServers.find(
-      (server) => server.diskUsage >= 90 || server.diskHealth !== "Healthy",
+      (server) => server.hddStatus === "Failure Risk",
     );
 
     if (faultyServer) {
@@ -34,19 +40,6 @@ function LiveServers() {
       const normalizedData = data.map((server) => ({
         ...server,
 
-        riskLevel:
-          server.cpu > 85 || server.ram > 85 || server.diskUsage > 95
-            ? "Critical"
-            : server.cpu > 70 || server.ram > 70
-              ? "High"
-              : "Low",
-
-        alert: server.cpu > 85 || server.ram > 85 || server.diskUsage > 95,
-
-        prediction:
-          server.cpu > 85 || server.ram > 85
-            ? "Possible overload detected"
-            : "System Stable",
       }));
 
       setLiveServers(normalizedData);
@@ -57,37 +50,44 @@ function LiveServers() {
   };
 
   const sortedServers = [...liveServers].sort((a, b) => {
-    const priority = {
-      Critical: 1,
-      Warning: 2,
-      Healthy: 3,
-    };
+    if (a.hddStatus === "Failure Risk" && b.hddStatus !== "Failure Risk")
+      return -1;
 
-    return priority[a.status] - priority[b.status];
-  });
+    if (a.hddStatus !== "Failure Risk" && b.hddStatus === "Failure Risk")
+      return 1;
 
-  const filteredServers = sortedServers.filter((server) => {
-    if (serverFilter === "All Servers") return true;
-    if (serverFilter === "At Risk") return server.alert === true;
-    if (serverFilter === "Critical") return server.riskLevel === "Critical";
-    if (serverFilter === "Stable") return server.status === "Healthy";
-    return true;
+    return 0;
   });
 
   const totalServers = liveServers.length;
+  const stableServers = liveServers.filter(
+    (s) => s.hddStatus === "Healthy"
+  ).length;
+
+  const riskServers = liveServers.filter(
+    (s) => s.hddStatus === "Failure Risk"
+  ).length;
+
+  const criticalServers = riskServers;
 
   console.log("LIVE SERVERS =", liveServers);
+  
+
+  const filteredServers = sortedServers.filter((server) => {
+    if (serverFilter === "All Servers") return true;
+
+    if (serverFilter === "At Risk")
+      return server.hddStatus === "Failure Risk";
+
+    if (serverFilter === "Critical")
+      return server.hddStatus === "Failure Risk";
+
+    if (serverFilter === "Stable")
+      return server.hddStatus === "Healthy";
+
+    return true;
+  });
   console.log("FILTERED SERVERS =", filteredServers);
-
-  const riskServers = liveServers.filter((server) => server.alert).length;
-
-  const stableServers = liveServers.filter(
-    (server) => server.status === "Healthy",
-  ).length;
-
-  const criticalServers = liveServers.filter(
-    (server) => server.status === "Critical",
-  ).length;
 
   return (
     <section className="mt-6">
@@ -166,12 +166,11 @@ function LiveServers() {
 }
 
 function ServerHealthCard({ server, setSelectedServer }) {
-  const isRisky = server.alert;
 
   return (
     <div
       className={`rounded-2xl p-3 min-h-35 border shadow-lg transition ${
-        server.status === "Critical" || server.status === "Warning"
+        server.hddStatus === "Failure Risk"
           ? "bg-red-500/10 border-red-500/40"
           : "bg-slate-900 border-slate-800"
       }`}
@@ -181,13 +180,13 @@ function ServerHealthCard({ server, setSelectedServer }) {
           <div className="flex flex-wrap items-center gap-3">
             <div
               className={`w-4 h-4 rounded-full ${
-                server.alert ? "bg-red-500 animate-pulse" : "bg-green-400"
+                server.hddStatus === "Failure Risk" ? "bg-red-500 animate-pulse": "bg-green-400"
               }`}
             ></div>
 
             <h2 className="text-xl font-semibold">{server.serverName}</h2>
 
-            {server.alert && (
+            {server.hddStatus === "Failure Risk" && (
               <span className="bg-red-500 text-white text-xs px-3 py-1 rounded-full font-semibold">
                 ALERT
               </span>
@@ -195,16 +194,12 @@ function ServerHealthCard({ server, setSelectedServer }) {
 
             <span
               className={`text-xs px-3 py-1 rounded-full border ${
-                server.riskLevel === "Critical"
-                  ? "bg-red-500/10 text-red-400 border-red-500/30"
-                  : server.riskLevel === "High"
-                    ? "bg-red-500/10 text-red-400 border-red-500/30"
-                    : server.riskLevel === "Medium"
-                      ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
-                      : "bg-green-500/10 text-green-400 border-green-500/30"
+              server.hddStatus === "Failure Risk"
+                ? "bg-red-500/10 text-red-400 border-red-500/30"
+                : "bg-green-500/10 text-green-400 border-green-500/30"
               }`}
             >
-              {server.riskLevel}
+              {server.hddStatus}
             </span>
           </div>
 
@@ -217,13 +212,6 @@ function ServerHealthCard({ server, setSelectedServer }) {
               Last Updated: {server.lastUpdated || "Live"}
             </span>
           </div>
-
-          <p className="text-sm text-slate-500 mt-4">
-            ML Prediction:{" "}
-            <span className={server.alert ? "text-red-400" : "text-green-400"}>
-              {server.prediction}
-            </span>
-          </p>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 flex-1">
@@ -250,9 +238,9 @@ function ServerHealthCard({ server, setSelectedServer }) {
 
           <MiniMetric
             label="HDD Health"
-            value={server.diskHealth}
-            status={server.diskHealth}
-            danger={server.diskHealth !== "Healthy"}
+            value={server.hddStatus}
+            status={server.hddStatus}
+            danger={server.hddStatus !== "Healthy"}
           />
 
           <MiniMetric
@@ -310,10 +298,10 @@ function ServerHealthCard({ server, setSelectedServer }) {
           <p className="text-sm text-slate-400">Current Status</p>
           <h3
             className={`font-semibold ${
-              server.alert ? "text-red-400" : "text-green-400"
+              server.hddStatus === "Failure Risk"? "text-red-400": "text-green-400"
             }`}
           >
-            {server.status}
+            {server.hddStatus}
           </h3>
         </div>
 
@@ -325,7 +313,7 @@ function ServerHealthCard({ server, setSelectedServer }) {
         <button
           onClick={() => setSelectedServer(server)}
           className={`px-5 py-3 rounded-xl font-semibold ${
-            server.alert
+            server.hddStatus === "Failure Risk"
               ? "bg-red-600 hover:bg-red-700 text-white"
               : "bg-slate-800 hover:bg-slate-700 text-slate-300"
           }`}

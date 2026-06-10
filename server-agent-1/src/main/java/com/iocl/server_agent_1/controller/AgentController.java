@@ -21,19 +21,9 @@ public class AgentController {
     public AgentMetrics getMetrics() {
 
         int cpu = 20 + random.nextInt(70);
-
         int ram = 30 + random.nextInt(60);
-
         int disk = 60 + random.nextInt(35);
-
-        String health =
-                disk > 90
-                        ? "Warning"
-                        : "Healthy";
-
-     int network =
-        20 + random.nextInt(70);
-
+        int network = 20 + random.nextInt(70);
         int temperature = 30 + random.nextInt(25);
         int powerOnHours = 1000 + random.nextInt(20000);
         int reallocatedSectors = random.nextInt(20);
@@ -54,11 +44,9 @@ public class AgentController {
                 ram,
                 disk,
                 network,
-                health,
+                "",
                 "RAID 5",
-                health.equals("Critical")
-                        ? "Disk-2"
-                        : "None",
+                "",
                 temperature,
                 powerOnHours,
                 reallocatedSectors,

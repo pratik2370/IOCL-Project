@@ -735,22 +735,23 @@ function DashboardPage({
       cpu: server.cpu,
       ram: server.ram,
       disk: server.diskUsage,
-      diskHealth: server.diskHealth,
 
-      status:
-        server.cpu > 85 || server.ram > 85 || server.diskUsage > 95
-          ? "Critical"
-          : server.cpu > 70 || server.ram > 70
-            ? "Warning"
-            : "Healthy",
-    })) || [];
+      hddStatus: server.hddStatus,
+      hddPrediction: server.hddPrediction,
+      hddAnomalyScore: server.hddAnomalyScore,
+
+    status: server.hddStatus,
+  })) || [];
+
+  console.log("SERVER DATA:", serverData);
+  console.log("MAPPED SERVERS:", servers);
 
   const faultyServers = servers.filter(
-    (server) => server.status === "Critical" || server.status === "Warning",
+    (server) => server.hddStatus === "Failure Risk"
   );
 
   const diskFailureServer = servers.find(
-    (server) => server.diskHealth === "Critical" || server.disk > 95,
+    (server) => server.hddStatus === "Failure Risk"
   );
 
   return (
@@ -765,7 +766,7 @@ function DashboardPage({
 
           <p>Disk Usage: {diskFailureServer?.disk}%</p>
 
-          <p>Health: {diskFailureServer?.diskHealth}</p>
+          <p>Health: {diskFailureServer?.hddStatus}</p>
 
           <p className="text-slate-400 text-sm mt-2">
             Replace disk within 48 hours.
@@ -821,7 +822,12 @@ function DashboardPage({
           color="#22c55e"
         />
 
-        <HardDiskHealthCard />
+        <HardDiskHealthCard
+          diskHealth={latestServer.hddStatus}
+          prediction={latestServer.hddPrediction}
+          anomalyScore={latestServer.hddAnomalyScore}
+          raidType={latestServer.raidType}
+        />
       </section>
       <section className="mt-6">
         <div className="flex justify-between items-center mb-4">
@@ -846,12 +852,10 @@ function DashboardPage({
           {[...servers]
             .sort((a, b) => {
               const priority = {
-                Critical: 1,
-                Warning: 2,
-                Healthy: 3,
+                "Failure Risk": 1,
+                Healthy: 2,
               };
-
-              return priority[a.status] - priority[b.status];
+              return priority[a.hddStatus] - priority[b.hddStatus];
             })
             .map((server) => (
               <div
@@ -865,12 +869,10 @@ function DashboardPage({
                 rounded-t-[50px]
                 shadow-lg
              ${
-               server.status === "Critical"
-                 ? "bg-red-500/10 border-red-500 shadow-red-500/20"
-                 : server.status === "Warning"
-                   ? "bg-yellow-500/10 border-yellow-500 shadow-yellow-500/20"
-                   : "bg-slate-900 border-green-500 shadow-green-500/20"
-             }`}
+               server.hddStatus === "Failure Risk"
+                ? "bg-red-500/10 border-red-500 shadow-red-500/20"
+                : "bg-slate-900 border-green-500 shadow-green-500/20"
+               }`}
               >
                 <h3 className="font-bold text-xl">{server.id}</h3>
 
@@ -878,14 +880,12 @@ function DashboardPage({
 
                 <p
                   className={
-                    server.status === "Critical"
+                    server.hddStatus === "Failure Risk"
                       ? "text-red-400"
-                      : server.status === "Warning"
-                        ? "text-yellow-400"
-                        : "text-green-400"
-                  }
+                      : "text-green-400"
+                    }
                 >
-                  {server.status}
+                  {server.hddStatus}
                 </p>
 
                 <div className="mt-4 space-y-2">
@@ -895,7 +895,7 @@ function DashboardPage({
 
                   <p className="text-green-400">Disk: {server.disk}%</p>
 
-                  <p className="text-purple-400">Health: {server.diskHealth}</p>
+                  <p className="text-purple-400">Health: {server.hddStatus}</p>
                 </div>
               </div>
             ))}

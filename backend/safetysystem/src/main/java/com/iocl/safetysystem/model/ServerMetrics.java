@@ -23,6 +23,14 @@ public class ServerMetrics {
     private int seekErrorRate;
     private int spinRetryCount;
     private int udmaCrcErrors;
+    private String serverRisk;
+    private int serverConfidence;
+    private Double predictedCPU;
+    private Double predictedRAM;
+    private Double predictedStorage;
+    private String hddStatus;
+    private Integer hddPrediction;
+    private Double hddAnomalyScore;
 
     public ServerMetrics() {
     }
@@ -85,4 +93,19 @@ public class ServerMetrics {
     public int getSeekErrorRate() { return seekErrorRate; }
     public int getSpinRetryCount() { return spinRetryCount; }
     public int getUdmaCrcErrors() { return udmaCrcErrors; }
+    public String getServerRisk() { return serverRisk; }
+    public void setServerRisk(String serverRisk) { this.serverRisk = serverRisk; }
+    public int getServerConfidence() { return serverConfidence; }
+    public void setServerConfidence(int serverConfidence) { this.serverConfidence = serverConfidence; }
+    public Double getPredictedCPU() { return predictedCPU; }public void setPredictedCPU(Double predictedCPU) { this.predictedCPU = predictedCPU; }
+    public Double getPredictedRAM() { return predictedRAM; }
+    public void setPredictedRAM(Double predictedRAM) { this.predictedRAM = predictedRAM; }
+    public Double getPredictedStorage() { return predictedStorage; }
+    public void setPredictedStorage(Double predictedStorage) { this.predictedStorage = predictedStorage; }
+    public String getHddStatus() { return hddStatus; }
+    public void setHddStatus(String hddStatus) { this.hddStatus = hddStatus; }
+    public Integer getHddPrediction() { return hddPrediction; }
+    public void setHddPrediction(Integer hddPrediction) { this.hddPrediction = hddPrediction; }
+    public Double getHddAnomalyScore() { return hddAnomalyScore; }
+    public void setHddAnomalyScore(Double hddAnomalyScore) { this.hddAnomalyScore = hddAnomalyScore; }
 }
